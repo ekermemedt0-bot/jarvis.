@@ -1,0 +1,43 @@
+name: Build Jarvis
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+
+      - name: Write the app
+        run: |
+          mkdir -p app/src/main/java/com/example/jarvis app/src/main/assets
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.example.jarvis'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.example.jarvis'
+              minSdk 29
+              targetSdk 34
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          dependencies {
+            implementation 'net.java.dev.jna:jna:5.13.0@aar'
+            implementation 'com.alphacephei:vosk-android:0.3.47@aar'
+          }
+          EOF
