@@ -1,4 +1,4 @@
-name: Build Jarvis
+name: Build Jarvis.
 on: [push, workflow_dispatch]
 jobs:
   apk:
