@@ -64,13 +64,14 @@ public class JarvisTest {
   @Test public void screenControlAsksFirstAndKeepsOutOfPasswords() throws Exception {
     UiAutomation shell = InstrumentationRegistry.getInstrumentation()
         .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
-    run(shell, "settings put secure enabled_accessibility_services com.example.jarvis/.Hands");
+    run(shell, "settings put secure enabled_accessibility_services "
+        + app.getPackageName() + "/" + Hands.class.getName());
     run(shell, "settings put secure accessibility_enabled 1");
     for (int i = 0; i < 50 && !Hands.isOn(); i++) Thread.sleep(200);
     assertTrue("screen control did not start", Hands.isOn());
 
     // Otherwise Android's permission question covers the screen being tested
-    run(shell, "pm grant com.example.jarvis android.permission.RECORD_AUDIO");
+    run(shell, "pm grant " + app.getPackageName() + " android.permission.RECORD_AUDIO");
     Settings.setApiKey(app, "test");
     Phone phone = new Phone(app);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
@@ -93,7 +94,7 @@ public class JarvisTest {
   @Test public void startsListeningAfterTheGreeting() throws Exception {
     run(InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES),
-        "pm grant com.example.jarvis android.permission.RECORD_AUDIO");
+        "pm grant " + app.getPackageName() + " android.permission.RECORD_AUDIO");
     Intent service = new Intent(app, WakeService.class);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
       s.onActivity(a -> a.startForegroundService(service));
