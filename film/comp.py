@@ -37,6 +37,7 @@ def frame(fn,t):
     if ss(19.2,20.6,t)>0 and not town: fc=fc+np.array([.09,.008,.004])*ss(19.2,20.6,t)*(1-ss(31,33,t)*.8)*(1-ss(50,52,t))*np.exp(-np.maximum(0,C[2]+dz)/1.)[...,None]
     im=im*(1-a[...,None])+fc.astype(np.float32)*a[...,None]
     if 39<=t<42.4: k=float(ss(39.8,40.9,t)); im=im*(np.array([.80,1.0,1.20],np.float32)*(1-k)+np.array([.52,.98,1.55],np.float32)*k)   # his power washes the red out
+    if 50.95<=t<51.95: im=im*np.array([.66,1.0,1.30],np.float32)
     # --- depth of field on close shots
     foc=None
     if 15.9<=t<18: foc=(.80,5)
@@ -74,6 +75,7 @@ def frame(fn,t):
         x,y,zz=pr(P); ok=(zz>.3)&(x>=2)&(x<W-2)&(y>=2)&(y<H-2); ix=x.astype(int).clip(0,W-1); iy=y.astype(int).clip(0,H-1); ok&=zz<Z[iy,ix]
         for i in np.nonzero(ok)[0]: cv2.circle(fx,(int(x[i]*8),int(y[i]*8)),int(8*min(mx,max(.8,sz[i]*fl*H/zz[i]))),tuple(float(v) for v in c[i]),-1,cv2.LINE_AA,3)
     e=ss(20.2,22,t)*(1-ss(31.6,32.4,t))+ss(43.5,46.5,t)*(1-ss(51,52.,t))*.6+.9*ss(54.9,56,t)
+    if 50.95<=t<51.95: e=0   # no stray embers across the close-up
     if e>0 and not town:
         n=int(900*e); E=EM[:n]; life=(tw*(.10+.12*E[:,3])+E[:,2])%1; P=np.stack([(E[:,0]-.5)*11+np.sin(tw*1.3+E[:,4]*20)*.5,-3+E[:,1]*15,life*7],1); k=np.sin(np.pi*life)*(.5+.5*np.sin(tw*9+E[:,5]*40)); spark(P,np.array([[5.,.75,.12]])*k[:,None]*.8,.008+.010*E[:,4])
     bb=ss(31.9,32.3,t)*(1-ss(42.6,46.5,t))*(.35+.4*ss(32,35,t))
