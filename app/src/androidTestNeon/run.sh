@@ -5,6 +5,7 @@ set -u
 app=io.github.ekermemedt0bot.jarvis.neon
 out=app/build/outputs/apk
 mkdir -p shots
+pip install -q --break-system-packages pillow
 adb logcat -c
 adb logcat > shots/logcat.txt &
 
@@ -27,7 +28,7 @@ adb shell "cmd notification post -t 'Rain until 18:00' two 'Heaviest around 16:0
 shot() {
   sleep 4
   adb exec-out screencap -p > "shots/$1.png" || why "no picture of $1"
-  convert "shots/$1.png" -resize 400x -quality 75 /tmp/s.jpg && echo "PICTURE $1 $(base64 -w0 /tmp/s.jpg)"
+  python3 -c "from PIL import Image; i=Image.open('shots/$1.png').convert('RGB'); i.resize((400, 400*i.height//i.width)).save('/tmp/s.jpg', quality=75)" && echo "PICTURE $1 $(base64 -w0 /tmp/s.jpg)"
 }
 adb shell am start -W -n "$app/com.example.jarvis.NeonActivity"
 sleep 8; shot setup

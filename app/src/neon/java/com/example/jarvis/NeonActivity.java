@@ -20,6 +20,8 @@ import android.webkit.WebViewClient;
 /** The neon home screen. The page in assets/neon draws it; NeonBridge connects it to the phone. */
 public class NeonActivity extends Activity {
   static final String HOST = "neon.local";
+  /** Android keeps the home screen apart from the copy opened by its icon, so the newest one wins. */
+  private static NeonActivity newest;
   WebView web;
   private NeonBridge bridge;
   /** System bar heights in CSS pixels. */
@@ -27,6 +29,8 @@ public class NeonActivity extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    if (newest != null) newest.finish();
+    newest = this;
     Window w = getWindow();
     w.setStatusBarColor(Color.TRANSPARENT);
     w.setNavigationBarColor(Color.TRANSPARENT);
@@ -95,7 +99,12 @@ public class NeonActivity extends Activity {
 
   @Override public void onBackPressed() { js("window.neon&&neon.back()"); }
 
-  @Override protected void onDestroy() { bridge.close(); web.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() {
+    if (newest == this) newest = null;
+    bridge.close();
+    web.destroy();
+    super.onDestroy();
+  }
 
   void askToBeHome() {
     RoleManager roles = getSystemService(RoleManager.class);
