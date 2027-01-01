@@ -21,6 +21,26 @@ control on, it can also tap, type, scroll and press Home or Back.
 
 Without a key, "hey jarvis" opens the phone's own assistant.
 
+## Neon home screen
+
+**jarvis-neon** is Jarvis plus Galaxy Neon, a black and electric blue home screen. It installs
+beside the other versions, so stop the old Jarvis first or both will answer.
+
+1. Install **jarvis-neon** and open **Galaxy Neon**. Its setup page lists every permission.
+2. Press **Set** to make it the home screen. To go back, open the phone's Settings > Apps >
+   Choose default apps > Home app.
+3. **Allow** notification access for the notification and music cards. If Android says the setting
+   is restricted, use App info > three dots > **Allow restricted settings**.
+
+Swipe up for all apps, down on the left for notifications, down on the right for controls. Touch
+and hold an app to move or remove it. Tap the globe to start or stop Jarvis.
+
+Android keeps its own lock screen, status bar and quick panel; no app can replace those. Wi-Fi,
+Bluetooth, flight mode, power saving and location open the phone's own switch for the same reason.
+
+The screen is a page in `app/src/neon/assets/neon`. Notifications are shown on the phone and not
+saved or sent. The design it came from is in `galaxy-neon`.
+
 ## What leaves the phone
 
 The wake word is detected on the phone. After it, your speech goes to the phone's speech

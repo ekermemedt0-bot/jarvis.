@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Galaxy Neon</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="neon.css"></head><body>
+<div class="os" id="os" data-s="home">
+<div class="layer wall w-home"></div><div class="layer wall w-blur"></div>
+<div class="layer home" data-l="home">
+ <button class="time" data-tool="clock" aria-label="Open clock"><b class="hh"></b><i>:</i><b class="mm"></b></button>
+ <button class="gl wx" data-tool="clock"><i class="sw"></i><span><b class="date"></b><small id="next"></small></span><span class="al"></span></button>
+ <button class="gl w a" id="jarvis"><canvas width="537" height="474" aria-hidden="true"></canvas><span class="cty"><small>Jarvis</small><b id="jst"></b></span></button>
+ <button class="gl w b" data-tool="power"><i class="sw"></i><span class="rings"><svg viewBox="0 0 98 98" aria-hidden="true"><circle cx="49" cy="49" r="44" stroke="#12304f"/><circle id="r1" cx="49" cy="49" r="44" stroke="#2aa9ff" pathLength="100" stroke-dasharray="0 100"/><circle cx="49" cy="49" r="34" stroke="#1d1a45" stroke-width="5"/><circle id="r2" cx="49" cy="49" r="34" stroke="#8d5bff" stroke-width="5" pathLength="100" stroke-dasharray="0 100"/></svg><b class="pct"></b></span><small id="disk"></small></button>
+ <div class="grid" id="pins"></div>
+ <button class="up" aria-label="All apps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-6 7 6"/></svg></button>
+ <div class="gl dock grid" id="dock"></div>
+</div>
+<div class="layer quick" data-l="quick">
+ <div class="hd"><b class="date"></b><div><button data-go="setup" aria-label="Galaxy Neon setup"></button></div></div>
+ <div class="two"><button class="gl big" data-tool="wifi"><span class="rd"></span><span><b>Wi-Fi</b><small></small></span></button><button class="gl big" data-tool="bt"><span class="rd"></span><span><b>Bluetooth</b><small></small></span></button></div>
+ <button class="gl bat" data-tool="power"><i class="sw"></i><strong><span id="lvl"></span><small>%</small></strong><span><span class="cell"></span><small id="chg"></small></span></button>
+ <div class="gl tg"></div>
+ <div class="sl"><label><input type="range" min="1" max="100" id="bri" aria-label="Brightness"><span class="ri"></span><output></output></label><label><input type="range" min="0" max="100" id="vol" aria-label="Media volume"><span class="ri"></span><output></output></label></div>
+ <div class="gl med"></div>
+</div>
+<div class="layer notes" data-l="notes"><div class="top"><div class="time"><b class="hh"></b>:<b class="mm"></b></div><p class="date"></p></div>
+ <div class="list" id="list"></div><div class="ft"><button class="gl" id="clear">Clear all</button></div></div>
+<div class="layer drawer" data-l="drawer"><label class="gl find"><span></span><input id="find" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label><div class="scroll"><div class="grid" id="all"></div></div></div>
+<div class="layer setup" data-l="setup"><div class="hd"><b>Galaxy Neon</b></div><div class="steps"></div><div class="ft"><button class="gl" data-go="home">Done</button></div></div>
+<div class="shade"></div><div class="menu gl" role="dialog" aria-label="App options"></div>
+</div>
+<script src="icons.js"></script><script src="neon.js"></script></body></html>
