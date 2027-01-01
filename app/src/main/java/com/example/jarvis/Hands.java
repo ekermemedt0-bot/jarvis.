@@ -34,7 +34,7 @@ public class Hands extends AccessibilityService {
     Hands h = on;
     if (h == null) {
       throw new IllegalStateException(
-          "screen control is off. The user can turn it on with Allow screen control in the Jarvis app");
+          "screen control is off. The user can turn it on with Allow screen control in the Ultron app");
     }
     return h;
   }
@@ -89,7 +89,7 @@ public class Hands extends AccessibilityService {
   String type(String text) throws InterruptedException {
     AccessibilityNodeInfo field = waitFor(n -> n.isEditable() && n.isFocused());
     if (field == null) throw new IllegalStateException("no text box is selected. Tap one first");
-    if (field.isPassword()) throw new IllegalStateException("Jarvis doesn't type passwords");
+    if (field.isPassword()) throw new IllegalStateException("Ultron doesn't type passwords");
     Bundle b = new Bundle();
     b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
     if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) {

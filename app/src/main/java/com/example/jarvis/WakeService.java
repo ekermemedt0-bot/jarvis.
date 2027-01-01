@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import org.vosk.Model;
 import org.vosk.Recognizer;
 import org.vosk.android.RecognitionListener;
@@ -27,7 +28,7 @@ import org.vosk.android.SpeechService;
 import org.vosk.android.StorageService;
 
 /**
- * Waits for "hey jarvis" offline, then: hear a command, ask Claude, speak the answer, wait again.
+ * Waits for "hey ultron" offline, then: hear a command, ask Claude, speak the answer, wait again.
  * Only one step uses the microphone or speaker at a time. Everything runs on the main thread
  * except the call to Claude.
  */
@@ -35,8 +36,16 @@ public class WakeService extends Service implements RecognitionListener {
   /** Male British voices in Google's speech engine; other engines use their default British one. */
   private static final String[] MALE_BRITISH = {"en-gb-x-rjs", "en-gb-x-gbd", "en-gb-x-gbb"};
 
-  static final String WAITING = "Listening. Say \"hey jarvis\".";
-  /** What Jarvis is doing now, shown in the app and the notification. */
+  static final String WAITING = "Listening. Say \"hey ultron\".";
+  /**
+   * "Ultron" is not in the speech model's dictionary, so listen for how the model hears it.
+   */
+  private static final String WAKE_GRAMMAR = "[\"hey all tron\", \"hey ultra on\", "
+      + "\"hey old tron\", \"hey ultra tron\", \"hey tron\", \"[unk]\"]";
+  private static final Pattern WAKE =
+      Pattern.compile("hey (all tron|ultra on|old tron|ultra tron|tron)");
+
+  /** What Ultron is doing now, shown in the app and the notification. */
   static volatile String state = "Stopped.";
 
   private final Handler handler = new Handler(Looper.getMainLooper());
@@ -58,7 +67,7 @@ public class WakeService extends Service implements RecognitionListener {
   @Override public int onStartCommand(Intent i, int flags, int id) {
     NotificationManager nm = getSystemService(NotificationManager.class);
     nm.createNotificationChannel(new NotificationChannel(
-        "jarvis", "Jarvis", NotificationManager.IMPORTANCE_LOW));
+        "ultron", "Ultron", NotificationManager.IMPORTANCE_LOW));
     if (model == null) state = "Starting...";
     startForeground(1, notification());
     if (voice == null) startVoice();
@@ -72,8 +81,8 @@ public class WakeService extends Service implements RecognitionListener {
   }
 
   private Notification notification() {
-    return new Notification.Builder(this, "jarvis")
-        .setContentTitle("Jarvis")
+    return new Notification.Builder(this, "ultron")
+        .setContentTitle("Ultron")
         .setContentText(state)
         .setOnlyAlertOnce(true)
         .setSmallIcon(android.R.drawable.ic_btn_speak_now)
@@ -98,7 +107,7 @@ public class WakeService extends Service implements RecognitionListener {
   private void listen() {
     if (stopped || mic != null) return;
     try {
-      recognizer = new Recognizer(model, 16000.0f, "[\"hey jarvis\", \"jarvis\", \"[unk]\"]");
+      recognizer = new Recognizer(model, 16000.0f, WAKE_GRAMMAR);
       mic = new SpeechService(recognizer, 16000.0f);
       mic.startListening(this);
       show(WAITING);
@@ -119,9 +128,10 @@ public class WakeService extends Service implements RecognitionListener {
     if (recognizer != null) { recognizer.close(); recognizer = null; }
   }
 
-  /** "jarvis" alone counts only in a finished phrase, as half-heard words match it too easily. */
-  private void check(String text, boolean finished) {
-    if (mic == null || !text.contains(finished ? "jarvis" : "hey jarvis")) return;
+  static boolean isWake(String heard) { return WAKE.matcher(heard).find(); }
+
+  private void check(String text) {
+    if (mic == null || !isWake(text)) return;
     release();
     if (Settings.apiKey(this).isEmpty() || !SpeechRecognizer.isRecognitionAvailable(this)) {
       openAssistant();
@@ -208,7 +218,7 @@ public class WakeService extends Service implements RecognitionListener {
         reply = "Something went wrong: " + e.getMessage();
       }
       String answer = reply;
-      // If Jarvis asked something back, hear the answer without a new "hey jarvis"
+      // If Ultron asked something back, hear the answer without a new "hey ultron"
       boolean question = answer.endsWith("?");
       handler.post(() -> speak(answer, question ? this::hearCommand : this::listen));
     });
@@ -235,7 +245,7 @@ public class WakeService extends Service implements RecognitionListener {
     if (!voiceReady || (voiceIsBritish != null && voiceIsBritish == british)) return;
     voiceIsBritish = british;
     voice.setLanguage(british ? Locale.UK : Locale.getDefault());
-    voice.setPitch(british ? 0.85f : 1f);
+    voice.setPitch(british ? 0.65f : 1f);
     Set<Voice> all = british ? voice.getVoices() : null;
     if (all == null) return;
     for (String male : MALE_BRITISH) {
@@ -266,7 +276,7 @@ public class WakeService extends Service implements RecognitionListener {
     }
   }
 
-  /** Some phones never report that speech ended. Without this Jarvis would wait forever. */
+  /** Some phones never report that speech ended. Without this Ultron would wait forever. */
   private void checkSpeech(String id) {
     if (stopped || afterSpeech == null || !id.equals(String.valueOf(speechId))) return;
     if (voice.isSpeaking()) handler.postDelayed(() -> checkSpeech(id), 500);
@@ -282,8 +292,8 @@ public class WakeService extends Service implements RecognitionListener {
 
   private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 
-  @Override public void onPartialResult(String s) { check(s, false); }
-  @Override public void onResult(String s) { check(s, true); }
+  @Override public void onPartialResult(String s) { /* half-heard words match too easily */ }
+  @Override public void onResult(String s) { check(s); }
   @Override public void onFinalResult(String s) { }
   @Override public void onError(Exception e) { if (!stopped) retryMic(e); }
   @Override public void onTimeout() { }

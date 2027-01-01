@@ -31,7 +31,7 @@ public class JarvisTest {
 
   @Test public void claudeRejectsABadKeyCleanly() {
     String reply = new Brain("not-a-real-key", null, true, (n, in) -> "").ask("hello");
-    assertEquals("Claude didn't accept the API key. Please check it in the Jarvis app.", reply);
+    assertEquals("Claude didn't accept the API key. Please check it in the Ultron app.", reply);
   }
 
   @Test public void noInternetIsExplained() {
@@ -54,7 +54,7 @@ public class JarvisTest {
   }
 
   @Test public void appsCanBeFound() throws Exception {
-    assertEquals("Opened Jarvis", new Phone(app).run("open_app", Map.of("name", "jarvis")));
+    assertEquals("Opened Ultron", new Phone(app).run("open_app", Map.of("name", "ultron")));
   }
 
   @Test(expected = IllegalArgumentException.class) public void unknownAppFails() throws Exception {
@@ -108,6 +108,12 @@ public class JarvisTest {
     } finally {
       app.stopService(service);
     }
+  }
+
+  @Test public void wakeWord() {
+    assertTrue(WakeService.isWake("{\"text\" : \"hey all tron\"}"));
+    assertTrue(WakeService.isWake("{\"text\" : \"hey tron\"}"));
+    assertTrue(!WakeService.isWake("{\"text\" : \"hey [unk]\"}"));
   }
 
   @Test public void riskyWords() {

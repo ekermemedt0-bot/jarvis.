@@ -4,11 +4,11 @@ android {
   namespace 'com.example.jarvis'
   compileSdk 34
   defaultConfig {
-    applicationId 'io.github.ekermemedt0bot.jarvis'
+    applicationId 'io.github.ekermemedt0bot.ultron'
     minSdk 29
     targetSdk 34
-    versionCode 6
-    versionName '6.0'
+    versionCode 7
+    versionName '7.0'
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   }
   // full can tap and type on the screen. lite can't, so phones are less likely to block it.

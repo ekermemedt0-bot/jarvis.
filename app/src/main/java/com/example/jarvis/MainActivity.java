@@ -52,11 +52,11 @@ public class MainActivity extends Activity {
       showStatus();
     }));
     if (screenControl()) box.addView(button("Allow screen control", () -> {
-      toast("Find Jarvis in the list and turn it on. Turn it off there any time.");
+      toast("Find Ultron in the list and turn it on. Turn it off there any time.");
       startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }));
-    box.addView(button("Start Jarvis", this::start));
-    box.addView(button("Stop Jarvis", () -> stopService(new Intent(this, WakeService.class))));
+    box.addView(button("Start Ultron", this::start));
+    box.addView(button("Stop Ultron", () -> stopService(new Intent(this, WakeService.class))));
     setContentView(box);
     showStatus();
 
@@ -86,11 +86,11 @@ public class MainActivity extends Activity {
 
   private void showStatus() {
     status.setText(Settings.apiKey(this).isEmpty()
-        ? "No Claude key. \"Hey Jarvis\" opens your phone's assistant."
-        : "Claude key saved. \"Hey Jarvis\" talks to Claude.");
+        ? "No Claude key. \"Hey Ultron\" opens your phone's assistant."
+        : "Claude key saved. \"Hey Ultron\" talks to Claude.");
     if (screenControl()) status.append(Hands.isOn() ? "\nScreen control is on." : "\nScreen control is off.");
     status.append(Settings.britishVoice(this)
-        ? "\nVoice: British Jarvis (English)." : "\nVoice: your phone's language.");
+        ? "\nVoice: British Ultron (English)." : "\nVoice: your phone's language.");
   }
 
   private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }

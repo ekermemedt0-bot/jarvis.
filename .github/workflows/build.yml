@@ -22,11 +22,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: jarvis-lite
+          name: ultron-lite
           path: app/build/outputs/apk/lite/debug/app-lite-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: jarvis-full
+          name: ultron-full
           path: app/build/outputs/apk/full/debug/app-full-debug.apk
 
   test:
