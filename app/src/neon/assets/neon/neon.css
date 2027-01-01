@@ -11,7 +11,8 @@ p{margin:0}svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .off{display:none!important}
 
 /* One phone-sized canvas, 412 wide, scaled to the real screen */
-.os{position:absolute;left:0;top:0;width:calc(100vw/var(--k));height:calc(100vh/var(--k));transform:scale(var(--k));transform-origin:0 0;overflow:hidden;color:var(--ink);font:14px/1.35 var(--ui);user-select:none;-webkit-user-select:none;touch-action:none}
+.os{position:absolute;left:0;top:0;width:calc(100vw/var(--k));height:calc(100vh/var(--k));transform:scale(var(--k));transform-origin:0 0;overflow:hidden;color:var(--ink);font:14px/1.35 var(--ui);user-select:none;-webkit-user-select:none;touch-action:none;transition:opacity .35s}
+.os.wait{opacity:0}
 .layer{position:absolute;inset:0;transition:opacity .3s ease,transform .42s cubic-bezier(.2,.85,.25,1),visibility .42s}
 .wall{background:#000 center/cover}.w-home{background-image:url(silk.jpg)}.w-blur{background-image:url(blur.jpg)}
 [data-s=home] .w-blur{opacity:0;visibility:hidden}

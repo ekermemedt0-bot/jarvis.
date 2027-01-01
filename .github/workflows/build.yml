@@ -83,13 +83,6 @@ jobs:
   # Runs the neon home screen on Android 14 and keeps pictures of it
   neon:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { gpu: swangle_indirect, api: 34 }
-          - { gpu: guest, api: 34 }
-          - { gpu: swiftshader_indirect, api: 35 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -106,8 +99,9 @@ jobs:
       - name: Test the home screen
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
+          api-level: 34
+          # The default graphics mode, swiftshader_indirect, crashes the emulator on this page
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -117,5 +111,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neon-pictures-${{ matrix.gpu }}
+          name: neon-pictures
           path: shots

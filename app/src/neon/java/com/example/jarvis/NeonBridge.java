@@ -303,7 +303,9 @@ final class NeonBridge {
       List<MediaController> all = a.getSystemService(MediaSessionManager.class)
           .getActiveSessions(new ComponentName(a, Notes.class));
       for (MediaController c : all) if (playing(c)) return c;
-      for (MediaController c : all) if (c.getMetadata() != null) return c;
+      for (MediaController c : all) {
+        if (c.getMetadata() != null && c.getMetadata().getString(MediaMetadata.METADATA_KEY_TITLE) != null) return c;
+      }
     } catch (SecurityException turnedOff) {
       // Notification access was switched off a moment ago
     }

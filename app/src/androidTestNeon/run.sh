@@ -32,13 +32,16 @@ shot() {
 }
 adb shell am start -W -n "$app/com.example.jarvis.NeonActivity"
 sleep 8; shot setup
-adb shell input keyevent HOME; shot home
+adb shell input keyevent HOME; sleep 15; shot home
 adb shell input swipe 850 700 850 1500 200; shot controls
 adb shell input keyevent BACK; sleep 2
 adb shell input swipe 250 700 250 1500 200; shot notifications
 adb shell input keyevent BACK; sleep 2
 adb shell input swipe 540 1500 540 700 200; shot apps
+# Opening an app and pressing Home has to come back to a finished home screen
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
+adb shell input keyevent HOME; shot back
 
 adb shell am instrument -w -e class com.example.jarvis.NeonTest \
   "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee shots/tests.txt
-grep -q "^OK (5 tests)" shots/tests.txt || why "tests failed"
+grep -q "^OK (6 tests)" shots/tests.txt || why "tests failed"

@@ -44,6 +44,12 @@ public class NeonTest {
     waitFor("[...document.querySelectorAll('#all img')].some(i=>i.naturalWidth==168)");
   }
 
+  @Test public void homeScreenIsFilledIn() throws Exception {
+    waitFor("getComputedStyle(os).opacity=='1'&&getComputedStyle($('.home')).opacity=='1'");
+    waitFor("/^\\d\\d$/.test($('.home .hh').textContent)&&/%/.test($('.pct').textContent)&&$('#jst').textContent");
+    waitFor("$$('#pins .app').length>3&&$$('#dock .app').length>1");
+  }
+
   @Test public void opensAnApp() throws Exception {
     js("launch(apps.find(a=>a.p=='com.android.settings').id,document.querySelector('#dock'))");
     long end = System.currentTimeMillis() + 15000;

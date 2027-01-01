@@ -29,6 +29,14 @@ public class NeonActivity extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    // Opened by its icon while it is already the home screen: go to that one instead of loading twice
+    if (getIntent().hasCategory(Intent.CATEGORY_LAUNCHER) && newest != null && newest.isHome()
+        && getSystemService(RoleManager.class).isRoleHeld(RoleManager.ROLE_HOME)) {
+      startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      finish();
+      return;
+    }
     if (newest != null) newest.finish();
     newest = this;
     Window w = getWindow();
@@ -81,15 +89,18 @@ public class NeonActivity extends Activity {
     web.loadUrl("https://" + HOST + "/index.html");
   }
 
-  void js(String code) { web.evaluateJavascript(code, null); }
+  private boolean isHome() { return getIntent().hasCategory(Intent.CATEGORY_HOME); }
+
+  void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
 
   @Override protected void onResume() {
     super.onResume();
+    if (web == null) return;
     web.onResume();
     js("window.neon&&neon.resume()");
   }
 
-  @Override protected void onPause() { web.onPause(); super.onPause(); }
+  @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
 
   /** The Home button, pressed while this screen is already open. */
   @Override protected void onNewIntent(Intent i) {
@@ -101,8 +112,10 @@ public class NeonActivity extends Activity {
 
   @Override protected void onDestroy() {
     if (newest == this) newest = null;
-    bridge.close();
-    web.destroy();
+    if (web != null) {
+      bridge.close();
+      web.destroy();
+    }
     super.onDestroy();
   }
 

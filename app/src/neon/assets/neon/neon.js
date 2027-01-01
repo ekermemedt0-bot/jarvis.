@@ -129,5 +129,5 @@ $('#find').addEventListener('keydown',e=>{if(e.key=='Enter'){const a=$('#all .ap
 /* ---------- called by NeonActivity ---------- */
 window.neon={apps:loadApps,resume:()=>{loadApps();refresh()},home:()=>go('home'),back:()=>{if(os.classList.contains('pop'))os.classList.remove('pop');else if(os.dataset.s!='home')go('home')}};
 addEventListener('resize',()=>{if(document.activeElement!=$('#find'))refresh()});
-refresh();loadApps();go(S.seen?'home':'setup');Bridge.setupSeen();
+refresh();loadApps();go(S.seen?'home':'setup');Bridge.setupSeen();os.classList.remove('wait');
 setInterval(refresh,1000);setTimeout(()=>{refresh();window.neonReady=true},300);requestAnimationFrame(spin);
