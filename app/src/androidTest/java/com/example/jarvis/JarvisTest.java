@@ -82,6 +82,7 @@ public class JarvisTest {
       assertEquals("Tapped", phone.run("tap", Map.of("text", "Remove key")));
       for (int i = 0; i < 25 && !Settings.apiKey(app).isEmpty(); i++) Thread.sleep(200);
       assertEquals("", Settings.apiKey(app));
+      assertEquals("Tapped", phone.run("tap", Map.of("text", "Claude API key")));
       assertFails("passwords", phone, "type_text", "secret");
       assertFails("not on the screen", phone, "tap", "zzz nothing");
     }
