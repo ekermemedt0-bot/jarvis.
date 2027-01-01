@@ -7,6 +7,7 @@ import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
 import android.os.ParcelFileDescriptor;
+import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -78,6 +79,30 @@ public class JarvisTest {
     for (int i = 0; i < 50 && !Hands.isOn(); i++) Thread.sleep(200);
     assertTrue("screen control did not start", Hands.isOn());
 
+    for (int round = 1; round <= 5; round++) {
+      try {
+        useTheScreen();
+      } catch (Exception | AssertionError e) {
+        AccessibilityNodeInfo root = shell.getRootInActiveWindow();
+        throw new AssertionError("round " + round + ", screen was " + describe(root), e);
+      }
+    }
+  }
+
+  private static String describe(AccessibilityNodeInfo n) {
+    if (n == null) return "empty";
+    StringBuilder b = new StringBuilder();
+    if (n.getParent() == null) b.append(n.getPackageName()).append(": ");
+    if (n.getText() != null) {
+      b.append('[').append(n.getText()).append(n.isVisibleToUser() ? "]" : " hidden]");
+    }
+    for (int i = 0; i < n.getChildCount(); i++) {
+      if (n.getChild(i) != null) b.append(describe(n.getChild(i)));
+    }
+    return b.toString();
+  }
+
+  private void useTheScreen() throws Exception {
     Settings.setApiKey(app, "test");
     Phone phone = new Phone(app);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {

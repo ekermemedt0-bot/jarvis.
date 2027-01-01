@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     setContentView(box);
     showStatus();
 
-    requestPermissions(new String[] {
+    if (b == null) requestPermissions(new String[] {
         Manifest.permission.RECORD_AUDIO,
         "android.permission.POST_NOTIFICATIONS" }, 1);
   }
