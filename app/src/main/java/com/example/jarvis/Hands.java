@@ -3,6 +3,8 @@ package com.example.jarvis;
 import android.accessibilityservice.AccessibilityService;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -80,7 +82,12 @@ public class Hands extends AccessibilityService {
     }
     for (AccessibilityNodeInfo n = found; n != null; n = n.getParent()) {
       if (n.isClickable()) {
+        long start = SystemClock.uptimeMillis();
         if (n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return "Tapped";
+        // What kind of control it was, never what it says
+        Log.w("Hands", "Tap refused after " + (SystemClock.uptimeMillis() - start) + " ms: "
+            + n.getClassName() + " enabled=" + n.isEnabled() + " focused=" + n.isFocused()
+            + " stillThere=" + n.refresh() + " focusedNow=" + n.isFocused());
         break;
       }
     }

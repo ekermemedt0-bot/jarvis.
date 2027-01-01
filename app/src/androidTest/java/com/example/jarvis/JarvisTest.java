@@ -84,6 +84,23 @@ public class JarvisTest {
     }
   }
 
+  /** The newest system messages about taps, windows and the keyboard. */
+  private static String log() throws Exception {
+    StringBuilder out = new StringBuilder();
+    try (java.util.Scanner in = new java.util.Scanner(new ParcelFileDescriptor.AutoCloseInputStream(
+        InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+            .executeShellCommand("logcat -d -t 1500")))) {
+      while (in.hasNextLine()) {
+        String l = in.nextLine();
+        if (l.matches(".*(Hands|Accessib|InputMethod|Choreographer|ANR|Displayed|START u0|Autofill|WindowManager).*")) {
+          out.append(l).append('\n');
+        }
+      }
+    }
+    return out.substring(Math.max(0, out.length() - 7000));
+  }
+
   private static int line(Throwable e) {
     for (StackTraceElement t : e.getStackTrace()) {
       if (t.getMethodName().equals("useTheScreen")) return t.getLineNumber();
@@ -123,13 +140,16 @@ public class JarvisTest {
       assertFails("not on the screen", phone, "tap", "zzz nothing");
       } catch (Exception | AssertionError e) {
         // Before the screen closes, compare what Jarvis sees with what the system sees
-        throw new AssertionError("round " + round + ", " + e.getMessage()
+        String seen = "round " + round + ", " + e.getMessage()
             + " | line " + line(e)
             + " | Jarvis sees " + describe(Hands.get().screen())
             + " | windows " + Hands.get().getWindows()
             + " | system sees " + describe(InstrumentationRegistry.getInstrumentation()
                 .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-                .getRootInActiveWindow()) + " | activity " + s.getState(), e);
+                .getRootInActiveWindow()) + " | activity " + s.getState()
+            + " | log " + log();
+        // Gradle prints only the first line
+        throw new AssertionError(seen.replace('\n', '~'), e);
       }
     }
     assertEquals("Pressed home", phone.run("press_button", Map.of("button", "home")));
