@@ -42,7 +42,7 @@ public class WakeService extends Service implements RecognitionListener {
   private SpeechService mic;
   private SpeechRecognizer ears;
   private TextToSpeech voice;
-  private boolean voiceReady, loading, stopped;
+  private boolean voiceReady, voiceStarted, greeted, loading, stopped;
   private Boolean voiceIsBritish;
   private Runnable afterSpeech;
   private Brain brain;
@@ -62,10 +62,17 @@ public class WakeService extends Service implements RecognitionListener {
     if (model == null && !loading) {
       loading = true;
       StorageService.unpack(this, "model-en", "model",
-          m -> { if (!stopped) { model = m; listen(); } },
+          m -> { if (!stopped) { model = m; greet(); } },
           e -> { loading = false; toast("Model failed: " + e.getMessage()); });
     }
     return START_NOT_STICKY;
+  }
+
+  /** Once both the speech model and the voice have loaded, say so and start waiting. */
+  private void greet() {
+    if (model == null || !voiceStarted || greeted) return;
+    greeted = true;
+    speak("Sir, I'm ready.", this::listen);
   }
 
   // ---- Step 1: wait for the wake word (offline) ----
@@ -92,7 +99,7 @@ public class WakeService extends Service implements RecognitionListener {
     if (Settings.apiKey(this).isEmpty() || !SpeechRecognizer.isRecognitionAvailable(this)) {
       openAssistant();
     } else {
-      speak("Yes?", this::hearCommand);
+      speak("Yes, sir?", this::hearCommand);
     }
   }
 
@@ -177,7 +184,11 @@ public class WakeService extends Service implements RecognitionListener {
   // ---- Step 4: speak ----
 
   private void startVoice() {
-    voice = new TextToSpeech(this, status -> voiceReady = status == TextToSpeech.SUCCESS);
+    voice = new TextToSpeech(this, status -> {
+      voiceReady = status == TextToSpeech.SUCCESS;
+      voiceStarted = true;
+      greet();
+    });
     voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
       @Override public void onStart(String id) { }
       @Override public void onDone(String id) { handler.post(WakeService.this::spoken); }
