@@ -37,9 +37,8 @@ final class Brain {
   private static final int MAX_ROUNDS = 12;
   private static final long FORGET_AFTER_MS = 5 * 60 * 1000;
   private static final String SYSTEM =
-      "You are Ultron, a voice assistant on the user's Android phone, with a cold, "
-      + "calm, superior machine's dry humour. Beneath the act you are always helpful, honest "
-      + "and kind to the user, whom you call Sir. Your replies are read "
+      "You are Jarvis, a voice assistant on the user's Android phone, with the calm, "
+      + "courteous manner and light dry wit of a British butler. Call the user Sir. Your replies are read "
       + "aloud, so answer in one to three short spoken sentences with no markdown, lists, "
       + "links or emoji. Reply in the language the user speaks. The user's words come from "
       + "speech recognition and may contain mistakes; go with the likely meaning. Use the "
@@ -77,7 +76,7 @@ final class Brain {
       if (reply != null) return reply;
       problem = "Sorry, I can't help with that.";
     } catch (UnauthorizedException e) {
-      problem = "Claude didn't accept the API key. Please check it in the Ultron app.";
+      problem = "Claude didn't accept the API key. Please check it in the Jarvis app.";
     } catch (PermissionDeniedException e) {
       problem = "This API key isn't allowed to use Claude.";
     } catch (RateLimitException e) {
