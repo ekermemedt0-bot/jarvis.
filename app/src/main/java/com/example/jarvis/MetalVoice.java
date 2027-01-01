@@ -7,7 +7,9 @@ import java.nio.charset.StandardCharsets;
 
 /** Turns ordinary speech in a 16-bit WAV file into a deep, metallic machine voice. */
 final class MetalVoice {
-  static byte[] convert(byte[] wav) throws IOException {
+  static byte[] convert(byte[] wav) throws IOException { return convert(wav, DARK); }
+
+  static byte[] convert(byte[] wav, Style style) throws IOException {
     ByteBuffer in = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN);
     if (wav.length < 44 || !tag(wav, 0).equals("RIFF")) throw new IOException("not a WAV file");
     int rate = 0, channels = 0, bits = 0, start = -1, size = 0;
@@ -33,32 +35,77 @@ final class MetalVoice {
     for (int i = 0; i < voice.length; i++) {
       voice[i] = in.getShort(start + i * 2 * channels) / 32768f;
     }
-    return write(effect(voice, rate), rate);
+    return write(effect(voice, rate, style), rate);
   }
 
-  static float[] effect(float[] voice, int rate) {
-    float[] out = new float[voice.length + rate / 4]; // room for the ring to fade
-    int combA = rate * 7 / 1000, combB = rate * 11 / 1000;
-    float[] a = new float[out.length], b = new float[out.length];
-    float low = 0, bass = (float) (1 - Math.exp(-2 * Math.PI * 220 / rate));
-    float peak = 1e-6f;
-    for (int i = 0; i < out.length; i++) {
-      float dry = i < voice.length ? voice[i] : 0;
-      // A second copy whose delay drifts makes it sound like two voices speaking as one
-      double delay = rate * (0.014 + 0.004 * Math.sin(2 * Math.PI * 0.9 * i / rate));
-      float twin = at(voice, i - delay);
-      // Short echoes inside a metal shell
-      a[i] = dry + (i >= combA ? 0.5f * a[i - combA] : 0);
-      b[i] = dry + (i >= combB ? 0.4f * b[i - combB] : 0);
-      // A slow hum through the voice
-      float hum = dry * (float) Math.sin(2 * Math.PI * 55 * i / rate);
-      low += bass * (dry - low);
-      float mix = 0.55f * dry + 0.4f * twin + 0.3f * a[i] + 0.2f * b[i] + 0.3f * hum + 0.6f * low;
-      out[i] = (float) Math.tanh(1.4 * mix);
-      peak = Math.max(peak, Math.abs(out[i]));
+  /** How strong each part of the machine sound is. */
+  static final class Style {
+    final double main, giant;
+    final float giantLevel, metal, hum, hall, grit;
+    final int humHz;
+
+    Style(double main, double giant, float giantLevel, float metal, float hum, int humHz,
+        float hall, float grit) {
+      this.main = main; this.giant = giant; this.giantLevel = giantLevel; this.metal = metal;
+      this.hum = hum; this.humHz = humHz; this.hall = hall; this.grit = grit;
     }
-    for (int i = 0; i < out.length; i++) out[i] *= 0.9f / Math.max(peak, 0.05f);
+  }
+
+  static final Style DARK = new Style(0.90, 0.68, 0.45f, 0.35f, 0.20f, 45, 0.16f, 1.8f);
+  static final Style GIANT = new Style(0.82, 0.55, 0.80f, 0.25f, 0.15f, 35, 0.30f, 2.0f);
+  static final Style MACHINE = new Style(0.92, 0.75, 0.35f, 0.60f, 0.50f, 70, 0.10f, 2.6f);
+
+  static float[] effect(float[] voice, int rate, Style style) {
+    int n = voice.length + rate * 6 / 10; // room for the hall to fade
+    float[] main = lower(voice, n, rate, style.main);
+    float[] giant = lower(voice, n, rate, style.giant);
+    float[] out = new float[n];
+    int combA = rate * 5 / 1000, combB = rate * 8 / 1000;
+    float[] a = new float[n], b = new float[n];
+    float low = 0, bass = (float) (1 - Math.exp(-2 * Math.PI * 200 / rate));
+    for (int i = 0; i < n; i++) {
+      float v = main[i];
+      // Short echoes inside a metal shell
+      a[i] = v + (i >= combA ? 0.6f * a[i - combA] : 0);
+      b[i] = v - (i >= combB ? 0.5f * b[i - combB] : 0);
+      float body = v + style.giantLevel * giant[i];
+      low += bass * (body - low);
+      float mix = body + style.metal * 0.5f * (a[i] + b[i]) + 0.5f * low
+          + style.hum * v * (float) Math.sin(2 * Math.PI * style.humHz * i / rate);
+      out[i] = (float) Math.tanh(style.grit * 0.6 * mix);
+    }
+    addHall(out, rate, style.hall);
+    float peak = 0.05f;
+    for (float v : out) peak = Math.max(peak, Math.abs(v));
+    for (int i = 0; i < n; i++) out[i] *= 0.92f / peak;
     return out;
+  }
+
+  /** Lowers the pitch without slowing the words, by blending two moving read points. */
+  private static float[] lower(float[] s, int n, int rate, double ratio) {
+    float[] out = new float[n];
+    double window = rate * 0.045, phase = 0;
+    for (int i = 0; i < n; i++) {
+      phase = (phase + (1 - ratio) / window) % 1;
+      double other = (phase + 0.5) % 1;
+      float mix = (float) (0.5 - 0.5 * Math.cos(2 * Math.PI * phase));
+      out[i] = mix * at(s, i - phase * window) + (1 - mix) * at(s, i - other * window);
+    }
+    return out;
+  }
+
+  private static void addHall(float[] s, int rate, float level) {
+    double[] seconds = {0.0297, 0.0371, 0.0411, 0.0437};
+    float[] wet = new float[s.length];
+    for (double d : seconds) {
+      int gap = (int) (d * rate);
+      float[] c = new float[s.length];
+      for (int i = 0; i < s.length; i++) {
+        c[i] = s[i] + (i >= gap ? 0.7f * c[i - gap] : 0);
+        if (i >= gap) wet[i] += 0.5f * c[i - gap];
+      }
+    }
+    for (int i = 0; i < s.length; i++) s[i] += level * wet[i];
   }
 
   private static float at(float[] s, double where) {

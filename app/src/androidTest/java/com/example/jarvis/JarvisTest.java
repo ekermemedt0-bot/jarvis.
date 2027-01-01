@@ -131,7 +131,7 @@ public class JarvisTest {
     MediaPlayer p = new MediaPlayer();
     p.setDataSource(f.getPath());
     p.prepare();
-    assertEquals(1250, p.getDuration(), 60);
+    assertEquals(1600, p.getDuration(), 60);
     p.release();
   }
 
