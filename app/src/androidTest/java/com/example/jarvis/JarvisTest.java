@@ -68,6 +68,8 @@ public class JarvisTest {
     for (int i = 0; i < 50 && !Hands.isOn(); i++) Thread.sleep(200);
     assertTrue("screen control did not start", Hands.isOn());
 
+    // Otherwise Android's permission question covers the screen being tested
+    run(shell, "pm grant com.example.jarvis android.permission.RECORD_AUDIO");
     Settings.setApiKey(app, "test");
     Phone phone = new Phone(app);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
@@ -90,6 +92,9 @@ public class JarvisTest {
     assertTrue(Hands.isRisky("Send message"));
     assertTrue(Hands.isRisky("Deleted items"));
     assertTrue(Hands.isRisky("Sil"));
+    assertTrue(Hands.isRisky("INSTALL"));
+    assertTrue(Hands.isRisky("SİPARİŞ VER"));
+    assertTrue(Hands.isRisky("Satın al"));
     assertTrue(!Hands.isRisky("Settings"));
     assertTrue(!Hands.isRisky("Arama"));
   }

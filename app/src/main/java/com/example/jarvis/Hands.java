@@ -150,12 +150,15 @@ public class Hands extends AccessibilityService {
   }
 
   private static String clean(String s) {
-    return s.toLowerCase(Locale.getDefault()).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+    // Turkish has both dotted and dotless i. Treat them as one letter so that INSTALL, install
+    // and \u0131nstall all match whatever language the phone is set to.
+    return s.toLowerCase(Locale.ROOT).replace("i\u0307", "i").replace('\u0131', 'i').replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
   }
 
   static boolean isRisky(String label) {
     for (String word : clean(label).split(" ")) {
-      for (String risky : RISKY) {
+      for (String entry : RISKY) {
+        String risky = clean(entry);
         if (word.equals(risky) || (risky.length() > 3 && word.startsWith(risky))) return true;
       }
     }
