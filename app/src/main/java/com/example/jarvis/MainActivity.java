@@ -12,6 +12,7 @@ import android.text.InputType;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -57,7 +58,10 @@ public class MainActivity extends Activity {
     }));
     box.addView(button("Start Jarvis", this::start));
     box.addView(button("Stop Jarvis", () -> stopService(new Intent(this, WakeService.class))));
-    setContentView(box);
+    // Keeps every button reachable while the keyboard is open
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(box);
+    setContentView(scroll);
     showStatus();
 
     if (b == null) requestPermissions(new String[] {

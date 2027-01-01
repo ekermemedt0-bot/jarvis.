@@ -80,13 +80,15 @@ public class JarvisTest {
     assertTrue("screen control did not start", Hands.isOn());
 
     for (int round = 1; round <= 5; round++) {
-      try {
-        useTheScreen();
-      } catch (Exception | AssertionError e) {
-        AccessibilityNodeInfo root = shell.getRootInActiveWindow();
-        throw new AssertionError("round " + round + ", screen was " + describe(root), e);
-      }
+      useTheScreen(round);
     }
+  }
+
+  private static int line(Throwable e) {
+    for (StackTraceElement t : e.getStackTrace()) {
+      if (t.getMethodName().equals("useTheScreen")) return t.getLineNumber();
+    }
+    return 0;
   }
 
   private static String describe(AccessibilityNodeInfo n) {
@@ -102,10 +104,11 @@ public class JarvisTest {
     return b.toString();
   }
 
-  private void useTheScreen() throws Exception {
+  private void useTheScreen(int round) throws Exception {
     Settings.setApiKey(app, "test");
     Phone phone = new Phone(app);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+      try {
       phone.newRequest();
       assertEquals("Tapped", phone.run("tap", Map.of("text", "Save key")));
       // "Remove" is risky: refused twice for one request, allowed after the user speaks again
@@ -118,6 +121,15 @@ public class JarvisTest {
       assertEquals("Tapped", phone.run("tap", Map.of("text", "Claude API key")));
       assertFails("passwords", phone, "type_text", "secret");
       assertFails("not on the screen", phone, "tap", "zzz nothing");
+      } catch (Exception | AssertionError e) {
+        // Before the screen closes, compare what Jarvis sees with what the system sees
+        throw new AssertionError("round " + round + ", " + e.getMessage()
+            + " | line " + line(e)
+            + " | Jarvis sees " + describe(Hands.get().getRootInActiveWindow())
+            + " | system sees " + describe(InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+                .getRootInActiveWindow()) + " | activity " + s.getState(), e);
+      }
     }
     assertEquals("Pressed home", phone.run("press_button", Map.of("button", "home")));
   }
