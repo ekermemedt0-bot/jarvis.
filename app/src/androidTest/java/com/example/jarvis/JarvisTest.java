@@ -15,6 +15,7 @@ import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.beta.messages.BetaMessage;
 import java.io.InputStream;
 import java.util.Map;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -22,6 +23,13 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class JarvisTest {
   private final Context app = ApplicationProvider.getApplicationContext();
+
+  /** Otherwise Android's permission question stays on top of the screen for later tests. */
+  @Before public void allowMicrophone() throws Exception {
+    run(InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES),
+        "pm grant " + app.getPackageName() + " android.permission.RECORD_AUDIO");
+  }
 
   @Test public void screenOpens() {
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
@@ -70,8 +78,6 @@ public class JarvisTest {
     for (int i = 0; i < 50 && !Hands.isOn(); i++) Thread.sleep(200);
     assertTrue("screen control did not start", Hands.isOn());
 
-    // Otherwise Android's permission question covers the screen being tested
-    run(shell, "pm grant " + app.getPackageName() + " android.permission.RECORD_AUDIO");
     Settings.setApiKey(app, "test");
     Phone phone = new Phone(app);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
@@ -92,9 +98,6 @@ public class JarvisTest {
   }
 
   @Test public void startsListeningAfterTheGreeting() throws Exception {
-    run(InstrumentationRegistry.getInstrumentation()
-            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES),
-        "pm grant " + app.getPackageName() + " android.permission.RECORD_AUDIO");
     Intent service = new Intent(app, WakeService.class);
     try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
       s.onActivity(a -> a.startForegroundService(service));
