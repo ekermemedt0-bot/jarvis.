@@ -14,6 +14,7 @@ import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.BetaMessageParam;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaStopReason;
+import com.anthropic.models.beta.messages.BetaTextBlockParam;
 import com.anthropic.models.beta.messages.BetaTool;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolUseBlock;
@@ -86,8 +87,8 @@ final class Brain {
 
   /** Returns Claude's spoken reply, or null if there is none to give. */
   private String converse(String words) {
-    history.add(BetaMessageParam.builder()
-        .role(BetaMessageParam.Role.USER).content(words).build());
+    history.add(user(List.of(BetaContentBlockParam.ofText(
+        BetaTextBlockParam.builder().text(words).build()))));
 
     for (int round = 0; round < MAX_ROUNDS; round++) {
       BetaMessage message = client.beta().messages().create(request());
@@ -98,8 +99,7 @@ final class Brain {
         List<BetaContentBlockParam> results = new ArrayList<>();
         message.content().forEach(block -> block.toolUse().ifPresent(
             use -> results.add(BetaContentBlockParam.ofToolResult(run(use)))));
-        history.add(BetaMessageParam.builder().role(BetaMessageParam.Role.USER)
-            .contentOfBetaContentBlockParams(results).build());
+        history.add(user(results));
         continue;
       }
       if (!BetaStopReason.END_TURN.equals(stop)) return null;
@@ -109,6 +109,10 @@ final class Brain {
       return text.isEmpty() ? "Done." : text;
     }
     return null;
+  }
+
+  private static BetaMessageParam user(List<BetaContentBlockParam> blocks) {
+    return BetaMessageParam.ofUserOfContentBlockParams(blocks);
   }
 
   private BetaToolResultBlockParam run(BetaToolUseBlock use) {
