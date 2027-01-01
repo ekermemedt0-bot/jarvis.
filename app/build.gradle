@@ -7,8 +7,8 @@ android {
     applicationId 'io.github.ekermemedt0bot.jarvis'
     minSdk 29
     targetSdk 34
-    versionCode 9
-    versionName '9.0'
+    versionCode 10
+    versionName '10.0'
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   }
   // full can tap and type on the screen. lite can't, so phones are less likely to block it.

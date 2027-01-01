@@ -125,7 +125,8 @@ public class JarvisTest {
         // Before the screen closes, compare what Jarvis sees with what the system sees
         throw new AssertionError("round " + round + ", " + e.getMessage()
             + " | line " + line(e)
-            + " | Jarvis sees " + describe(Hands.get().getRootInActiveWindow())
+            + " | Jarvis sees " + describe(Hands.get().screen())
+            + " | windows " + Hands.get().getWindows()
             + " | system sees " + describe(InstrumentationRegistry.getInstrumentation()
                 .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
                 .getRootInActiveWindow()) + " | activity " + s.getState(), e);

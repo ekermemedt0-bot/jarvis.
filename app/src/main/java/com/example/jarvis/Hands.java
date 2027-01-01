@@ -5,6 +5,7 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -64,7 +65,7 @@ public class Hands extends AccessibilityService {
     String want = clean(wanted);
     if (want.isEmpty()) throw new IllegalArgumentException("nothing to tap was named");
     AccessibilityNodeInfo found = waitFor(n -> label(n).equals(want));
-    if (found == null) found = find(getRootInActiveWindow(), n -> label(n).contains(want));
+    if (found == null) found = find(screen(), n -> label(n).contains(want));
     if (found == null) throw new IllegalStateException("that is not on the screen");
 
     String label = label(found);
@@ -107,7 +108,7 @@ public class Hands extends AccessibilityService {
     }
     AccessibilityNodeInfo[] biggest = new AccessibilityNodeInfo[1];
     long[] size = {-1};
-    find(getRootInActiveWindow(), n -> {
+    find(screen(), n -> {
       Rect r = new Rect();
       n.getBoundsInScreen(r);
       long area = (long) r.width() * r.height();
@@ -122,11 +123,28 @@ public class Hands extends AccessibilityService {
     return "Scrolled " + direction;
   }
 
+  /**
+   * What the user is looking at. Just after switching apps Android can say there is no active
+   * window, so then use the focused app window, or else the top one.
+   */
+  AccessibilityNodeInfo screen() {
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root != null) return root;
+    AccessibilityNodeInfo top = null;
+    for (AccessibilityWindowInfo w : getWindows()) { // listed from the top down
+      if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+      AccessibilityNodeInfo r = w.getRoot();
+      if (r != null && w.isFocused()) return r;
+      if (top == null) top = r;
+    }
+    return top;
+  }
+
   /** Gives a screen that has just opened up to three seconds to appear. */
   private AccessibilityNodeInfo waitFor(Predicate<AccessibilityNodeInfo> wanted)
       throws InterruptedException {
     for (int i = 0; ; i++) {
-      AccessibilityNodeInfo n = find(getRootInActiveWindow(), wanted);
+      AccessibilityNodeInfo n = find(screen(), wanted);
       if (n != null || i == 10) return n;
       Thread.sleep(300);
     }
