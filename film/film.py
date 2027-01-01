@@ -320,6 +320,7 @@ def update(t):
     SHOWB=not((13.15<=t<15.9) or 25.8<=t<28.3 or 51.95<=t<53.75)
     if SHOWB: hide([o for o in boy.all if o is not boy.rune],False)
     elif 13.15<=t<14.75: hide([boy.ua[0],boy.la[0],boy.cf[0],boy.palm[0],*boy.fing[0]],False)
+    if 32<=t<35: hide([boy.hood,boy.trim,boy.head,boy.scarf,boy.tail,*boy.hair,*boy.facial],True)   # camera sits where the head is
     if A.nohair: hide([*boy.hair,boy.hood,boy.trim],True)
     hide(mon.all,not mv)
     if mv: mon.pose(tw,**M)

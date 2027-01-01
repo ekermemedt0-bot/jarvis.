@@ -36,6 +36,7 @@ def frame(fn,t):
     bl=ss(31.9,32.6,t)*(1-ss(43,45,t)); fc=fc*(1-.45*bl)+np.array([.012,.05,.12])*bl*.55
     if ss(19.2,20.6,t)>0 and not town: fc=fc+np.array([.09,.008,.004])*ss(19.2,20.6,t)*(1-ss(31,33,t)*.8)*(1-ss(50,52,t))*np.exp(-np.maximum(0,C[2]+dz)/1.)[...,None]
     im=im*(1-a[...,None])+fc.astype(np.float32)*a[...,None]
+    if 39<=t<42.4: k=float(ss(39.8,40.9,t)); im=im*(np.array([.80,1.0,1.20],np.float32)*(1-k)+np.array([.52,.98,1.55],np.float32)*k)   # his power washes the red out
     # --- depth of field on close shots
     foc=None
     if 15.9<=t<18: foc=(.80,5)
