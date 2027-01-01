@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.UiAutomation;
 import android.content.Context;
+import android.content.Intent;
 import android.os.ParcelFileDescriptor;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -87,6 +88,25 @@ public class JarvisTest {
       assertFails("not on the screen", phone, "tap", "zzz nothing");
     }
     assertEquals("Pressed home", phone.run("press_button", Map.of("button", "home")));
+  }
+
+  @Test public void startsListeningAfterTheGreeting() throws Exception {
+    run(InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES),
+        "pm grant com.example.jarvis android.permission.RECORD_AUDIO");
+    Intent service = new Intent(app, WakeService.class);
+    try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+      s.onActivity(a -> a.startForegroundService(service));
+      for (int i = 0; i < 300 && !WakeService.state.equals(WakeService.WAITING); i++) {
+        Thread.sleep(200);
+      }
+      assertEquals(WakeService.WAITING, WakeService.state);
+      // Still listening a little later, so the microphone really opened
+      Thread.sleep(3000);
+      assertEquals(WakeService.WAITING, WakeService.state);
+    } finally {
+      app.stopService(service);
+    }
   }
 
   @Test public void riskyWords() {

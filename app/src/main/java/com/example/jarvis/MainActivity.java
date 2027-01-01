@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.widget.Button;
 import android.widget.EditText;
@@ -14,7 +16,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-  private TextView status;
+  private final Handler clock = new Handler(Looper.getMainLooper());
+  private final Runnable tick = this::showNow;
+  private TextView status, now;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -23,11 +27,15 @@ public class MainActivity extends Activity {
     box.setPadding(48, 200, 48, 48);
 
     status = new TextView(this);
+    now = new TextView(this);
+    now.setTextSize(20);
+    now.setPadding(0, 0, 0, 32);
     EditText key = new EditText(this);
     key.setHint("Claude API key");
     key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
     key.setSaveEnabled(false);
 
+    box.addView(now);
     box.addView(status);
     box.addView(key);
     box.addView(button("Save key", () -> {
@@ -57,7 +65,15 @@ public class MainActivity extends Activity {
         "android.permission.POST_NOTIFICATIONS" }, 1);
   }
 
-  @Override protected void onResume() { super.onResume(); showStatus(); }
+  @Override protected void onResume() { super.onResume(); showStatus(); showNow(); }
+
+  @Override protected void onPause() { clock.removeCallbacks(tick); super.onPause(); }
+
+  private void showNow() {
+    now.setText(WakeService.state);
+    clock.removeCallbacks(tick);
+    clock.postDelayed(tick, 300);
+  }
 
   private Button button(String text, Runnable action) {
     Button b = new Button(this);
