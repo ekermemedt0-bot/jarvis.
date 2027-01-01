@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
+import android.media.MediaPlayer;
 import android.os.ParcelFileDescriptor;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -13,7 +14,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.beta.messages.BetaMessage;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
 import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
@@ -111,6 +117,26 @@ public class JarvisTest {
     } finally {
       app.stopService(service);
     }
+  }
+
+  @Test public void metalVoicePlaysOnAndroid() throws Exception {
+    int rate = 24000;
+    ByteBuffer wav = ByteBuffer.allocate(44 + rate * 2).order(ByteOrder.LITTLE_ENDIAN);
+    wav.put("RIFF".getBytes()).putInt(36 + rate * 2).put("WAVEfmt ".getBytes()).putInt(16)
+        .putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2)
+        .putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(rate * 2);
+    for (int i = 0; i < rate; i++) wav.putShort((short) (9000 * Math.sin(i * 0.05)));
+    File f = new File(app.getCacheDir(), "test.wav");
+    Files.write(f.toPath(), MetalVoice.convert(wav.array()));
+    MediaPlayer p = new MediaPlayer();
+    p.setDataSource(f.getPath());
+    p.prepare();
+    assertEquals(1250, p.getDuration(), 60);
+    p.release();
+  }
+
+  @Test(expected = IOException.class) public void brokenSoundIsRefused() throws Exception {
+    MetalVoice.convert(new byte[10]);
   }
 
   @Test public void wakeWord() {

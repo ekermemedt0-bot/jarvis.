@@ -17,7 +17,7 @@ control on, it can also tap, type, scroll and press Home or Back.
    **Allow restricted settings**, then try again.
 5. Press **Start Ultron**.
 
-**Change voice** switches between the British Ultron voice (English) and your phone's language.
+**Change voice** switches Ultron between English and your phone's language.
 
 Without a key, "hey ultron" opens the phone's own assistant.
 

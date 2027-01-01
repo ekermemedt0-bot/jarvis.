@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
         : "Claude key saved. \"Hey Ultron\" talks to Claude.");
     if (screenControl()) status.append(Hands.isOn() ? "\nScreen control is on." : "\nScreen control is off.");
     status.append(Settings.britishVoice(this)
-        ? "\nVoice: British Ultron (English)." : "\nVoice: your phone's language.");
+        ? "\nVoice: Ultron, in English." : "\nVoice: Ultron, in your phone's language.");
   }
 
   private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }

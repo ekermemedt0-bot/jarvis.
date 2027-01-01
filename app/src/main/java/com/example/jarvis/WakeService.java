@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -14,7 +15,11 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
+import android.util.Log;
 import android.widget.Toast;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Set;
@@ -59,6 +64,10 @@ public class WakeService extends Service implements RecognitionListener {
   private Boolean voiceIsBritish;
   private Runnable afterSpeech;
   private int speechId;
+  private String speechText;
+  private MediaPlayer player;
+  private enum Step { MAKING, PLAYING, ALOUD }
+  private Step step = Step.ALOUD;
   private Brain brain;
   private String brainKey;
 
@@ -234,8 +243,8 @@ public class WakeService extends Service implements RecognitionListener {
     });
     voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
       @Override public void onStart(String id) { }
-      @Override public void onDone(String id) { handler.post(() -> spoken(id)); }
-      @Override public void onError(String id) { handler.post(() -> spoken(id)); }
+      @Override public void onDone(String id) { handler.post(() -> engineDone(id)); }
+      @Override public void onError(String id) { handler.post(() -> engineDone(id)); }
     });
   }
 
@@ -245,7 +254,8 @@ public class WakeService extends Service implements RecognitionListener {
     if (!voiceReady || (voiceIsBritish != null && voiceIsBritish == british)) return;
     voiceIsBritish = british;
     voice.setLanguage(british ? Locale.UK : Locale.getDefault());
-    voice.setPitch(british ? 0.65f : 1f);
+    voice.setPitch(0.7f);
+    voice.setSpeechRate(0.92f);
     Set<Voice> all = british ? voice.getVoices() : null;
     if (all == null) return;
     for (String male : MALE_BRITISH) {
@@ -267,9 +277,67 @@ public class WakeService extends Service implements RecognitionListener {
     show("Speaking: " + text);
     int max = TextToSpeech.getMaxSpeechInputLength() - 1;
     String part = text.length() > max ? text.substring(0, max) : text;
-    if (!voiceReady
-        || voice.speak(part, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
-      toast(text);
+    speechText = part;
+    // The phone's voice goes to a file first, so that it can be made metallic before playing
+    plain().delete();
+    step = Step.MAKING;
+    if (voiceReady
+        && voice.synthesizeToFile(part, new Bundle(), plain(), id) == TextToSpeech.SUCCESS) {
+      handler.postDelayed(() -> checkSpeech(id), 2000);
+    } else {
+      speakPlainly(id);
+    }
+  }
+
+  private File plain() { return new File(getCacheDir(), "plain.wav"); }
+
+  /** The phone's speech engine has finished either making the file or speaking aloud. */
+  private void engineDone(String id) {
+    if (stopped || !id.equals(String.valueOf(speechId))) return;
+    if (step == Step.ALOUD) { spoken(id); return; }
+    if (step != Step.MAKING) return;
+    step = Step.PLAYING;
+    File metal = new File(getCacheDir(), "metal.wav");
+    worker.execute(() -> {
+      boolean made = false;
+      try {
+        Files.write(metal.toPath(), MetalVoice.convert(Files.readAllBytes(plain().toPath())));
+        made = true;
+      } catch (IOException | RuntimeException e) {
+        Log.w("Ultron", "Using the plain voice", e);
+      }
+      boolean ok = made;
+      handler.post(() -> { if (ok) play(metal, id); else speakPlainly(id); });
+    });
+  }
+
+  private void play(File sound, String id) {
+    if (stopped || !id.equals(String.valueOf(speechId))) return;
+    stopPlayer();
+    try {
+      player = new MediaPlayer();
+      player.setDataSource(sound.getPath());
+      player.setOnCompletionListener(p -> { stopPlayer(); spoken(id); });
+      player.setOnErrorListener((p, what, extra) -> { stopPlayer(); speakPlainly(id); return true; });
+      player.prepare();
+      player.start();
+    } catch (IOException | RuntimeException e) {
+      stopPlayer();
+      speakPlainly(id);
+    }
+  }
+
+  private void stopPlayer() {
+    if (player != null) { player.release(); player = null; }
+  }
+
+  /** Without the metal effect, for when it can't be made. */
+  private void speakPlainly(String id) {
+    if (stopped || !id.equals(String.valueOf(speechId))) return;
+    step = Step.ALOUD;
+    if (!voiceReady || voice.speak(speechText, TextToSpeech.QUEUE_FLUSH, null, id)
+        != TextToSpeech.SUCCESS) {
+      toast(speechText);
       spoken(id);
     } else {
       handler.postDelayed(() -> checkSpeech(id), 2000);
@@ -279,8 +347,9 @@ public class WakeService extends Service implements RecognitionListener {
   /** Some phones never report that speech ended. Without this Ultron would wait forever. */
   private void checkSpeech(String id) {
     if (stopped || afterSpeech == null || !id.equals(String.valueOf(speechId))) return;
+    if (step == Step.PLAYING) return; // the player reports its own end
     if (voice.isSpeaking()) handler.postDelayed(() -> checkSpeech(id), 500);
-    else spoken(id);
+    else engineDone(id);
   }
 
   private void spoken(String id) {
@@ -305,6 +374,7 @@ public class WakeService extends Service implements RecognitionListener {
     worker.shutdownNow();
     release();
     closeEars();
+    stopPlayer();
     if (voice != null) voice.shutdown();
     super.onDestroy();
   }
