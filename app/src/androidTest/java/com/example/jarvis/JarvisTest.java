@@ -30,12 +30,12 @@ public class JarvisTest {
   }
 
   @Test public void claudeRejectsABadKeyCleanly() {
-    String reply = new Brain("not-a-real-key", null, (n, in) -> "").ask("hello");
+    String reply = new Brain("not-a-real-key", null, true, (n, in) -> "").ask("hello");
     assertEquals("Claude didn't accept the API key. Please check it in the Jarvis app.", reply);
   }
 
   @Test public void noInternetIsExplained() {
-    String reply = new Brain("x", "https://127.0.0.1:1", (n, in) -> "").ask("hello");
+    String reply = new Brain("x", "https://127.0.0.1:1", true, (n, in) -> "").ask("hello");
     assertEquals("I can't reach Claude. Check your internet connection.", reply);
   }
 

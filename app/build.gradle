@@ -7,9 +7,19 @@ android {
     applicationId 'io.github.ekermemedt0bot.jarvis'
     minSdk 29
     targetSdk 34
-    versionCode 5
-    versionName '5.0'
+    versionCode 6
+    versionName '6.0'
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  }
+  // full can tap and type on the screen. lite can't, so phones are less likely to block it.
+  flavorDimensions = ['control']
+  productFlavors {
+    full { dimension 'control' }
+    lite {
+      dimension 'control'
+      applicationIdSuffix '.lite'
+      ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
   }
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17

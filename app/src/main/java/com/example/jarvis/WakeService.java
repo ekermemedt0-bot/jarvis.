@@ -199,7 +199,8 @@ public class WakeService extends Service implements RecognitionListener {
       String reply;
       try {
         if (brain == null || !key.equals(brainKey)) {
-          brain = new Brain(key, null, new Phone(this));
+          brain = new Brain(key, null,
+              getResources().getBoolean(R.bool.screen_control), new Phone(this));
           brainKey = key;
         }
         reply = brain.ask(words);

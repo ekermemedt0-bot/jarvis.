@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
       Settings.setBritishVoice(this, !Settings.britishVoice(this));
       showStatus();
     }));
-    box.addView(button("Allow screen control", () -> {
+    if (screenControl()) box.addView(button("Allow screen control", () -> {
       toast("Find Jarvis in the list and turn it on. Turn it off there any time.");
       startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }));
@@ -82,11 +82,13 @@ public class MainActivity extends Activity {
     return b;
   }
 
+  private boolean screenControl() { return getResources().getBoolean(R.bool.screen_control); }
+
   private void showStatus() {
     status.setText(Settings.apiKey(this).isEmpty()
         ? "No Claude key. \"Hey Jarvis\" opens your phone's assistant."
         : "Claude key saved. \"Hey Jarvis\" talks to Claude.");
-    status.append(Hands.isOn() ? "\nScreen control is on." : "\nScreen control is off.");
+    if (screenControl()) status.append(Hands.isOn() ? "\nScreen control is on." : "\nScreen control is off.");
     status.append(Settings.britishVoice(this)
         ? "\nVoice: British Jarvis (English)." : "\nVoice: your phone's language.");
   }

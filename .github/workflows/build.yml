@@ -18,12 +18,16 @@ jobs:
           mv vosk-model-small-en-us-0.15 app/src/main/assets/model-en
           echo 1 > app/src/main/assets/model-en/uuid
 
-      - run: gradle assembleDebug
+      - run: gradle assembleLiteDebug assembleFullDebug
 
       - uses: actions/upload-artifact@v4
         with:
-          name: jarvis-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: jarvis-lite
+          path: app/build/outputs/apk/lite/debug/app-lite-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-full
+          path: app/build/outputs/apk/full/debug/app-full-debug.apk
 
   test:
     runs-on: ubuntu-latest
@@ -51,7 +55,7 @@ jobs:
         with:
           api-level: 29
           arch: x86_64
-          script: gradle connectedDebugAndroidTest
+          script: gradle connectedFullDebugAndroidTest
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -49,15 +49,17 @@ final class Brain {
 
   private final AnthropicClient client;
   private final Actions actions;
+  private final boolean screenControl;
   private final List<BetaMessageParam> history = new ArrayList<>();
   private long lastUsed;
 
-  Brain(String apiKey, String baseUrl, Actions actions) {
+  Brain(String apiKey, String baseUrl, boolean screenControl, Actions actions) {
     AnthropicOkHttpClient.Builder b = AnthropicOkHttpClient.builder()
         .apiKey(apiKey).timeout(Duration.ofSeconds(45)).maxRetries(1);
     if (baseUrl != null) b.baseUrl(baseUrl);
     this.client = b.build();
     this.actions = actions;
+    this.screenControl = screenControl;
   }
 
   /** Blocks on the network: call from a background thread. Always returns something to say. */
@@ -134,7 +136,7 @@ final class Brain {
   }
 
   private MessageCreateParams request() {
-    return MessageCreateParams.builder()
+    MessageCreateParams.Builder request = MessageCreateParams.builder()
         .model("claude-opus-5-6")
         .maxTokens(16000L)
         // Low effort keeps the pause before a spoken answer short
@@ -163,7 +165,9 @@ final class Brain {
             List.of("seconds")))
         .addTool(tool("media", "Control the music or video that is playing.",
             Map.of("action", Map.of("type", "string",
-                "enum", List.of("play_pause", "next", "previous"))), List.of("action")))
+                "enum", List.of("play_pause", "next", "previous"))), List.of("action")));
+    if (screenControl) {
+      request
         .addTool(tool("press_button", "Press one of the phone's own buttons.",
             Map.of("button", Map.of("type", "string", "enum", List.of(
                 "home", "back", "recent_apps", "notifications", "lock", "screenshot"))),
@@ -176,8 +180,9 @@ final class Brain {
             Map.of("text", Map.of("type", "string")), List.of("text")))
         .addTool(tool("scroll", "Scroll the screen.",
             Map.of("direction", Map.of("type", "string", "enum", List.of("up", "down"))),
-            List.of("direction")))
-        .build();
+            List.of("direction")));
+    }
+    return request.build();
   }
 
   private static BetaTool tool(
