@@ -95,7 +95,7 @@ class Boy:
         col=lerp((.20,.10,.045),(.01,.32,1.),blue); setE(s.iris,1,col); s.iris.node_tree.nodes['S'].inputs[1].default_value=.55+1.5*glow+.35*blue; setE(s.hl,1.2+1.5*glow)
         b=s.sclera.node_tree.nodes[s.sclera['b']]; b.inputs['Emission Strength'].default_value=.10+.18*glow
         nd=s.pup.node_tree.nodes[s.pup['b']]; nd.inputs['Emission Color'].default_value=(.2,.7,1,1); nd.inputs['Emission Strength'].default_value=.35*glow
-    def pose(s,t,pos=(0,0,0),yaw=0,hip=.80,lean=0,twist=0,roll=0,head=(0,0,0),hands=None,feet=None,palm=None,curl=(.35,.35),wind=1.,rune=0.,breath=1.,capefloor=0.,**face):
+    def pose(s,t,pos=(0,0,0),yaw=0,hip=.80,lean=0,twist=0,roll=0,head=(0,0,0),hands=None,feet=None,palm=None,curl=(.35,.35),wind=1.,rune=0.,breath=1.,capefloor=0.,armk=1.,**face):
         Rt=T(*pos)@R(yaw,'Z'); br=math.sin(t*2.1*breath)*.006*breath
         H0=Rt@T(0,0,hip)@R(roll,'Y')@R(lean,'X')@R(twist,'Z'); To=H0@T(0,0,br)
         for o in(s.torso,s.scarf): o.matrix_world=To
@@ -108,8 +108,8 @@ class Boy:
         hands=hands or [(-.47,-.05,.62),(.47,-.05,.62)]   # body space (x, y fwd=-, z), [his right = -x]
         s.handM=[]
         for i,sg in enumerate((-1,1)):
-            sh=ap(To,(sg*.395,0,.545)); tg=ap(Rt,hands[i]); el,w=ik(sh,tg,.31,.30,nrm(tx*sg*.55-tfw*.8-V(0,0,.35)))
-            s.ua[i].matrix_world=frame(sh,sh-el,tfw); M=frame(el,el-w,tfw); s.la[i].matrix_world=s.cf[i].matrix_world=M
+            sh=ap(To,(sg*.395,0,.545)); tg=ap(Rt,hands[i]); el,w=ik(sh,tg,.31*armk,.30*armk,nrm(tx*sg*.55-tfw*.8-V(0,0,.35)))
+            K=Matrix.Diagonal((1,1,armk,1)); s.ua[i].matrix_world=frame(sh,sh-el,tfw)@K; M=frame(el,el-w,tfw)@K; s.la[i].matrix_world=s.cf[i].matrix_world=M
             if palm and palm[i] is not None: d,f=palm[i]; w=w+nrm(ap(Rt.to_3x3().to_4x4(),d))*.085; Mh=frame(w,-np.asarray(ap(Rt.to_3x3().to_4x4(),d)),ap(Rt.to_3x3().to_4x4(),f))
             else: Mh=frame(w,el-w,tfw)
             s.palm[i].matrix_world=Mh; s.handM.append(Mh)

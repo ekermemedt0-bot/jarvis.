@@ -222,7 +222,7 @@ def update(t):
     RT.matrix_world=(hl)@T(0,-.13,1.43); hide([RT],town or ck>.0)
     for o,z in MT: o.matrix_world=FACE@T(0,-.103,up_+z)
     RO.matrix_world=FACE@T(0,-.103,up_+1.30); g=ss(52.5,53.0,t); setE(eng2,2.6*g+.2); Lmom.location=(0,TY+.75,1.1); Lmom.data.energy=16*g
-    GR.matrix_world=FACE@T(0,-.1405,0); wx=keys(t,(13.25,-.1),(13.25,-.62),(14.55,.75)); WP.inputs[1].default_value=-9 if t<13.25 else wx; WP.inputs[2].default_value=-8.9 if t<13.25 else wx+.12; hide([GR],town or t>14.6)
+    GR.matrix_world=FACE@T(0,-.1405,0); wx=keys(t,(13.25,-.1),(13.2,-.50),(14.55,.80)); WP.inputs[1].default_value=-9 if t<13.25 else wx; WP.inputs[2].default_value=-8.9 if t<13.25 else wx+.12; hide([GR],town or t>14.6)
     Ltoday.location=(0,TY+.45,.55); Ltoday.data.energy=9*ty
     # debris
     t0=28.95 if t<40 else 51.95; org=V(0,1.1,.1) if t<40 else V(0,TY+.1,.7)
@@ -253,8 +253,8 @@ def update(t):
         boy.pose(t,head=(.15,0,0),curl=(.1,.4),**w_,**F)
         setcam((1.42-.10*u,y+2.0-.25*u,2.05-.08*u),(-.02,TY+.3,1.14),54-2*u,t=t,hand=.02); Lkey.location=(1.3,-.6,2.3); Lkey.data.energy=12
     elif t<15.9:  # 4. the name... TODAY
-        u=t-13.15; wxp=-keys(t,(13.25,-.62),(14.55,.75))  # world x of hand (stone faces +Y => mirrored)
-        boy.pose(t,pos=(0,-.75,0),lean=.22,head=(.2,0,0),hands=[(wxp if True else 0,-1.245 ,1.02+.10*math.sin(t*9)+.10),(.47,-.05,.62)],palm=[((.15,-.25,1),(0,-1,0)),None],curl=(.05,.4),feet=[(-.15,0,0),(.15,.1,0)],capefloor=0,**F)
+        u=t-13.15; wxp=-max(-.31,float(keys(t,(13.2,-.50),(14.55,.80))))  # world x of hand (stone faces +Y => mirrored)
+        bx=lerp(.25,0,ss(13.25,14.5,t)); boy.pose(t,pos=(bx,-.78,-.50),armk=1.32,lean=.22,head=(.2,0,0),hands=[(wxp-bx,-.47,1.53+.10*math.sin(t*9)),(.47,-.05,.62)],palm=[((.15,-.25,1),(0,-1,0)),None],curl=(.05,.4),feet=[(-.15,0,0),(.15,.1,0)],capefloor=0,**F)
         hide(boy.all,True); hide([*boy.ua,*boy.la,*boy.cf,*boy.palm,*boy.fing[0],*boy.fing[1]],t>14.75); k=ss(14.5,15.2,t)
         setcam((.10-.1*u,lerp(-.08,-.30,ss(0,2.7,u)),lerp(1.15,.95,k)),(0,TY,lerp(1.05,.86,k)),lerp(56,59,k),shake=.03*math.exp(-((t-15.1)/.18)**2),t=t); Lkey.location=(.7,-.9,2.1); Lkey.data.energy=13*(1-.6*k)
     elif t<18.0:  # 5. terror
@@ -262,12 +262,12 @@ def update(t):
         setcam((.10-.03*u,TY+.03,1.40),(0,-.95,1.68),lerp(56,42,ss(0,2.1,u)),t=t,shake=.004*k); Lkey.location=(-.7,TY+.1,2.2); Lkey.data.energy=7; Ltoday.location=(0,-1.75,.9); Ltoday.data.energy=7
     elif t<20.7:  # 6. candles die, graves open
         u=t-18; sh=.10*ss(.7,1.1,u); boy.pose(t,pos=(0,-.95,0),yaw=keys(t,(18.5,0),(19.4,.9)),hip=.76,lean=.12,head=(.05,.3*math.sin(u*2.4),0),feet=[(-.24,0,0),(.24,.05,0)],hands=[(-.55,-.22,.78),(.55,-.22,.78)],open=1.25,iris=.65,brow=1,bh=.8,mouth=.3)
-        setcam((lerp(-2.0,-2.9,u/2.7),-4.1+.1*u,1.5+.42*u),(.75,2.2,.75),62,shake=sh*.6,t=t); Lfill.data.energy=.34
+        setcam((lerp(-2.0,-2.9,u/2.7),-4.1+.1*u,1.5+.42*u),(1.45,2.2,.80),62,shake=sh*.6,t=t); Lfill.data.energy=.42; Ltoday.data.energy=.5; Lkey.location=(-2.6,-2.6,2.6); Lkey.data.energy=14
     elif t<25.8:  # 7. the shadow rises behind him
         u=t-20.7; mv=True; k=ss(20.6,23.2,t); sp=ss(21.9,23.6,t); tn=ss(24.7,25.6,t)
         M.update(pos=(0,7.2,-5.6+9.6*k),lean=.45-.22*k,head=(.05+.25*ss(22.8,24,t),.10*math.sin(t*1.1),0),jaw=.10*sp+.55*env('c1',t),fold=1-sp,flap=-.1+.10*math.sin(t*2.1),hands=[(lerp(-1.2,-3.1,sp),5.6,lerp(-1,3.9,k)),(lerp(1.2,3.1,sp),5.6,lerp(-1,3.9,k))],feet=[(-1.4,6.8,-.1),(1.4,7.6,-.1)],eye=ss(21.3,21.7,t),claw=.55)
         boy.pose(t,pos=(0,-.95,0),yaw=.0+2.5*tn,lean=.05,head=(.04-.05*tn,.55*ss(24.1,24.8,t)*(1-tn),0),breath=3,hands=[(-.5,-.2,.74),(.5,-.2,.74)],feet=[(-.18,0,0),(.18,.05,0)],open=1.3,iris=.55,look=(.0+.8*ss(22.5,23,t),.0),brow=1.1,bh=1,mouth=.16+.04*math.sin(t*9),mw=.3)
-        setcam((.62-.07*u,-3.35-.22*u,1.28-.10*u),(float(keys(t,(21,.20),(23.3,.0))),0,keys(t,(20.7,1.6),(22.7,3.05),(25.8,3.5))),keys(t,(20.7,46),(23.5,66),(25.8,70)),shake=.05*math.exp(-((t-21.5)/.5)**2)+.02,t=t); Lkey.location=(-1.2,-2.6,2.3); Lkey.data.energy=10; Leye.location=(0,4.6,7.6); Leye.data.energy=160*M['eye']; Lfill.data.energy=.75
+        setcam((.62-.07*u,-3.35-.22*u,1.28-.10*u),(float(keys(t,(21,.20),(23.3,.0))),0,keys(t,(20.7,1.6),(22.7,3.05),(25.8,3.5))),keys(t,(20.7,46),(23.5,66),(25.8,70)),shake=.05*math.exp(-((t-21.5)/.5)**2)+.02,t=t); Lkey.location=(.5,-3.2,2.1); Lkey.data.energy=34; Leye.location=(0,4.6,7.6); Leye.data.energy=160*M['eye']; Lfill.data.energy=.75
     elif t<28.3:  # 8. roar + lunge at camera
         u=t-25.8; mv=True; l=ss(27.1,28.25,t); rr=ss(25.9,26.3,t)*(1-.35*ss(27.4,28,t))
         M.update(pos=(0,7.2-3.2*l,4-.9*l),lean=.15-.3*ss(25.9,26.4,t)+.8*l,head=(-.35*rr+.25*l,.1*math.sin(t*19)*rr*.4,.05*math.sin(t*23)*rr),jaw=1.15*rr,fold=.0,flap=.15+.55*math.sin(t*4.4),hands=[keys(t,(26.3,(-3.2,5.4,4.5)),(27.2,(-2.9,6.2,8.6)),(28.2,(-.25,-.1,2.6))),(3.3,4.8-2*l,4.2)],feet=[(-1.5,5.6-2*l,0),(1.4,8,0)],claw=.5,reach=[None if l<.05 else (.15,-1,-.35),None])
@@ -324,7 +324,7 @@ def update(t):
     hide(mon.all,not mv)
     if mv: mon.pose(tw,**M)
     setM=moonm.node_tree.nodes['E'].inputs[1]; setM.default_value=1.0*(1-ss(54.9,55.5,t))
-    if 15.9<=t<18 or 20.7<=t<51.0: hide([WHOLE,HL,HR,BASE,GR,RT,*[x[0] for x in TX]],True)
+    if 15.9<=t<20.7 or 20.7<=t<51.0: hide([WHOLE,HL,HR,BASE,GR,RT,*[x[0] for x in TX]],True)
     if t>=54.9: hide([moon],t>=55.5)
     for l in(Lkey,Lrune,Leye,Lmom): l.hide_render=l.data.energy<=0
 # ---------- render
