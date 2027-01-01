@@ -19,11 +19,12 @@ def mix(*xs):
     for x,g in xs: o[:len(x)]+=x*g
     return o
 def narr(n,tempo): a=rb(load(n),-3.0,tempo); return comp(mix((a,1),(flt(a,None,180),.7),(flt(a,3500),.35)))
-def beast(n,tempo): a=load(n); lo=rb(a,-7,tempo); sub=rb(a,-13,tempo); w=whisper(rb(a,-3,tempo)); m=mix((nm(lo),.75),(nm(sub),.45),(nm(w),.55)); return comp(np.tanh(m*1.8))
-def boyv(n): 
-    a=rb(load(n),2.2,.80,True); m=np.linspace(0,1,len(a)); return comp(np.tanh(nm(a)*2.4)+.08*flt(whisper(a),1500),.25)
+def beast(n,tempo):  # deep body keeps its formants so the words stay readable; sub-octave and breath add the menace
+    a=load(n); lo=rb(a,-5,tempo,True); sub=flt(rb(a,-17,tempo),None,260); w=whisper(rb(a,-2,tempo)); m=mix((nm(lo),.9),(nm(sub),.38),(nm(w),.16)); m=mix((m,1),(flt(m,1800,5500),.9)); return comp(np.tanh(m*1.15),.2,2.2)
+def boyv(n):
+    a=load(n); b=rb(a,2.0,min(1.,len(a)/SR/.95),True); return comp(np.tanh(nm(b)*1.6),.25,2.)
 V=[('n1',.35,narr('n1',1.0)),('n1b',4.35,narr('n1b',.98)),('c1',22.5,beast('c1',.85)),('v1',35.7,comp(mix((rb(load('v1'),0,.85),1)))),('v1b',37.4,comp(rb(load('v1b'),0,1.02))),
-('c2',47.75,beast('c2',.95)),('c2b',49.02,beast('c2b',1.15)),('b1',53.84,boyv('b1x')),('n2',54.9,narr('n2',1.18)),('n2b',56.98,narr('n2b',1.1)),('end',59.05,nm(whisper(rb(load('c2'),-4,1.1)),.8))]
+('c2',47.75,beast('c2',.95)),('c2b',49.02,beast('c2b',1.15)),('b1',53.84,boyv('b1')),('n2',54.9,narr('n2',1.18)),('n2b',56.98,narr('n2b',1.1)),('end',59.05,nm(whisper(rb(load('c2'),-4,1.1)),.8))]
 E={}
 for n,t,a in V:
     sf.write(f'{D}/p_{n}.wav',a,SR); h=SR//48; e=np.array([np.sqrt((a[i:i+h*2]**2).mean()) for i in range(0,len(a),h)]); e=np.convolve(e,[.25,.5,.25],'same'); e=np.clip(e/np.percentile(e,92),0,1)**.8

@@ -161,16 +161,19 @@ put(54.9,riser(3.3,90,9000),.55); [put(55.1+.13*i,flt(nz(.12),1800,7000)*np.exp(
 put(58.66,boom(1.4,80,28,2),.55,0,.5)
 fx+=np.stack([fftconvolve(wetb[:,c],CAVE[:,c])[:N] for c in(0,1)],1)*.55
 # ------------------------------------------------ dialogue
-E=json.load(open('env.json')); vo=np.zeros((N,2)); vw=np.zeros((N,2)); G=dict(n1=1,n1b=1,n2=1.2,n2b=1.3,c1=1.05,c2=1.45,c2b=1.5,v1=.5,v1b=.55,b1=1.3,end=.55); WET=dict(c1=.45,c2=.5,c2b=.45,v1=.9,v1b=.8,b1=.55,end=.5); act=np.zeros(N)
+E=json.load(open('env.json')); vo=np.zeros((N,2)); vw=np.zeros((N,2)); G=dict(n1=1,n1b=1,n2=1.2,n2b=1.3,c1=1.05,c2=1.45,c2b=1.5,v1=.5,v1b=.55,b1=1.3,end=.55); WET=dict(c1=.20,c2=.22,c2b=.18,v1=.8,v1b=.65,b1=.22,end=.35); act=np.zeros(N)
 for k,e in E.items():
-    a,_=sf.read(f'{VO}/p_{k}.wav'); a=a/np.sqrt((a[np.abs(a)>.02]**2).mean())*.17*G[k]; i=int(e['t']*SR); a=a[:N-i]; a[-400:]*=np.linspace(1,0,400); vo[i:i+len(a)]+=a[:,None]; vw[i:i+len(a)]+=a[:,None]*WET.get(k,.10); act[max(0,i-3000):i+len(a)+2400]=1
+    a,_=sf.read(f'{VO}/p_{k}.wav'); a=a/np.sqrt((a[np.abs(a)>.02]**2).mean())*.17*G[k]; i=int(e['t']*SR); a=a[:N-i]; a[-400:]*=np.linspace(1,0,400); vo[i:i+len(a)]+=a[:,None]; vw[i:i+len(a)]+=a[:,None]*WET.get(k,.10); act[max(0,i-4800):i+len(a)+2400]=1.35 if k in('c1','c2','c2b','b1') else 1
     if k in('v1','v1b'): r_=a[::-1]; r_=fftconvolve(r_,CAVE[:,0])[:len(a)+SR][::-1]; j=max(0,i-SR); vw[j:j+len(r_)]+=(r_*.35)[:N-j,None]
 vo+=np.stack([fftconvolve(vw[:,c],CAVE[:,c])[:N] for c in(0,1)],1)
 k_=int(.12*SR); duck=np.convolve(act,np.ones(k_)/k_,'same')[:,None]
+# carve the speech band out of the bed under every line
+def carve(x,d):
+    b=flt(flt(x,350),None,4800); return x-b*np.minimum(.85,d*.55)
 # hard silence after the cut to black (58.25), only the tail of the last words, the hit, and the whisper
 cut=ev((0,1),(58.20,1),(58.27,0),(60,0)); tail=ev((0,0),(58.6,0),(58.62,1),(60,1))
 mus=mus/np.percentile(np.abs(mus),99.5)*.50; M=mus*(1-.52*duck)*np.maximum(cut,tail*.8)*ev((0,3.4),(6.8,3.0),(7.4,2.1),(17.8,1.9),(18.2,1.25),(31.9,1.3),(32,1.45),(46.9,1.35),(47,1.6),(54.8,1.5),(58.2,1.5),(60,2.2)); F=fx*.42*(1-.48*duck)*np.maximum(cut,tail)
-mix=M+F+vo*.95
+M=carve(M,duck); F=carve(F,duck); mix=M+F+vo*.95
 def limit(x,c=.89):
     from scipy.ndimage import maximum_filter1d,uniform_filter1d
     p=np.abs(x).max(1); w=int(.006*SR); g=np.minimum(1,c/np.maximum(maximum_filter1d(p,w*2+1),1e-6)); return x*uniform_filter1d(g,w)[:,None]

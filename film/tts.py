@@ -13,7 +13,7 @@ L=[('n1','In this town, everyone knew the day they would die...','bm_george',.86
 ('c2','My king.','bm_lewis',.75,'en-gb'),
 ('c2b','We have been waiting one thousand years.','bm_lewis',.95,'en-gb'),
 ('b0','No... that is my name.','am_puck',.9,'en-us'),
-('b1','Mother?!','am_puck',.8,'en-us'),('b1x','MOTHER!!','am_michael',.75,'en-us'),('b1y','Mother?!','am_fenrir',.8,'en-us')]
+('b1','Mother?!','am_puck',.85,'en-us'),('b1x','MOTHER!!','am_michael',.75,'en-us'),('b1y','Mother?!','am_fenrir',.8,'en-us')]
 for n,t,v,s,l in L:
     a,sr=k.create(t,voice=v,speed=s,lang=l)
     i=np.where(abs(a)>.01)[0]; a=a[max(0,i[0]-500):i[-1]+1500]
