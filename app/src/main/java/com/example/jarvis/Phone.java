@@ -8,14 +8,18 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
 import android.provider.AlarmClock;
+import android.view.KeyEvent;
 import java.util.Locale;
 import java.util.Map;
 
 /** The phone controls Claude can use. */
 final class Phone implements Brain.Actions {
   private final Context context;
+  private int request;
 
   Phone(Context context) { this.context = context; }
+
+  @Override public void newRequest() { request++; }
 
   @Override public String run(String name, Map<?, ?> in) throws Exception {
     switch (name) {
@@ -23,6 +27,11 @@ final class Phone implements Brain.Actions {
       case "volume": return volume(String.valueOf(in.get("action")), in.get("percent"));
       case "flashlight": return flashlight(in.get("on"));
       case "set_timer": return timer(in.get("seconds"), in.get("label"));
+      case "media": return media(String.valueOf(in.get("action")));
+      case "press_button": return Hands.get().press(String.valueOf(in.get("button")));
+      case "tap": return Hands.get().tap(text(in), request);
+      case "type_text": return Hands.get().type(text(in));
+      case "scroll": return Hands.get().scroll(String.valueOf(in.get("direction")));
       default: throw new IllegalArgumentException("unknown action " + name);
     }
   }
@@ -68,6 +77,25 @@ final class Phone implements Brain.Actions {
     }
     audio.setStreamVolume(stream, Math.max(0, Math.min(max, level)), AudioManager.FLAG_SHOW_UI);
     return "Media volume is now " + Math.round(100f * audio.getStreamVolume(stream) / max) + "%";
+  }
+
+  private static String text(Map<?, ?> in) {
+    if (!(in.get("text") instanceof String)) throw new IllegalArgumentException("text is missing");
+    return (String) in.get("text");
+  }
+
+  private String media(String action) {
+    int key;
+    switch (action) {
+      case "play_pause": key = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE; break;
+      case "next": key = KeyEvent.KEYCODE_MEDIA_NEXT; break;
+      case "previous": key = KeyEvent.KEYCODE_MEDIA_PREVIOUS; break;
+      default: throw new IllegalArgumentException("unknown media action " + action);
+    }
+    AudioManager audio = context.getSystemService(AudioManager.class);
+    audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+    audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+    return "Sent " + action + " to the media player";
   }
 
   private String flashlight(Object on) throws Exception {

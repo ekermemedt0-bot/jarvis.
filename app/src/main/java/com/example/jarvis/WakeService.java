@@ -13,8 +13,11 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.vosk.Model;
@@ -29,6 +32,9 @@ import org.vosk.android.StorageService;
  * except the call to Claude.
  */
 public class WakeService extends Service implements RecognitionListener {
+  /** Male British voices in Google's speech engine; other engines use their default British one. */
+  private static final String[] MALE_BRITISH = {"en-gb-x-rjs", "en-gb-x-gbd", "en-gb-x-gbb"};
+
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private Model model;
@@ -37,6 +43,7 @@ public class WakeService extends Service implements RecognitionListener {
   private SpeechRecognizer ears;
   private TextToSpeech voice;
   private boolean voiceReady, loading, stopped;
+  private Boolean voiceIsBritish;
   private Runnable afterSpeech;
   private Brain brain;
   private String brainKey;
@@ -101,7 +108,7 @@ public class WakeService extends Service implements RecognitionListener {
     handler.postDelayed(this::listen, 30000);
   }
 
-  // ---- Step 2: hear the command, in the phone's language ----
+  // ---- Step 2: hear the command ----
 
   private void hearCommand() {
     if (stopped) return;
@@ -132,9 +139,13 @@ public class WakeService extends Service implements RecognitionListener {
       @Override public void onPartialResults(Bundle b) { }
       @Override public void onEvent(int type, Bundle b) { }
     });
-    ears.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    Intent request = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM));
+            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+    if (Settings.britishVoice(this) && !Locale.getDefault().getLanguage().equals("en")) {
+      request.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+    }
+    ears.startListening(request);
   }
 
   private void closeEars() {
@@ -174,8 +185,29 @@ public class WakeService extends Service implements RecognitionListener {
     });
   }
 
+  /** Picks a deep British voice if the phone has one, or the phone's own language. */
+  private void chooseVoice() {
+    boolean british = Settings.britishVoice(this);
+    if (!voiceReady || (voiceIsBritish != null && voiceIsBritish == british)) return;
+    voiceIsBritish = british;
+    voice.setLanguage(british ? Locale.UK : Locale.getDefault());
+    voice.setPitch(british ? 0.85f : 1f);
+    Set<Voice> all = british ? voice.getVoices() : null;
+    if (all == null) return;
+    for (String male : MALE_BRITISH) {
+      for (Voice v : all) {
+        if (v.getName().startsWith(male) && !v.isNetworkConnectionRequired()
+            && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+            && voice.setVoice(v) == TextToSpeech.SUCCESS) {
+          return;
+        }
+      }
+    }
+  }
+
   private void speak(String text, Runnable then) {
     if (stopped) return;
+    chooseVoice();
     afterSpeech = then;
     int max = TextToSpeech.getMaxSpeechInputLength() - 1;
     String part = text.length() > max ? text.substring(0, max) : text;

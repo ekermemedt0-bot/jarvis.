@@ -39,6 +39,14 @@ public class MainActivity extends Activity {
       toast("Key saved");
     }));
     box.addView(button("Remove key", () -> { Settings.setApiKey(this, ""); showStatus(); }));
+    box.addView(button("Change voice", () -> {
+      Settings.setBritishVoice(this, !Settings.britishVoice(this));
+      showStatus();
+    }));
+    box.addView(button("Allow screen control", () -> {
+      toast("Find Jarvis in the list and turn it on. Turn it off there any time.");
+      startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    }));
     box.addView(button("Start Jarvis", this::start));
     box.addView(button("Stop Jarvis", () -> stopService(new Intent(this, WakeService.class))));
     setContentView(box);
@@ -48,6 +56,8 @@ public class MainActivity extends Activity {
         Manifest.permission.RECORD_AUDIO,
         "android.permission.POST_NOTIFICATIONS" }, 1);
   }
+
+  @Override protected void onResume() { super.onResume(); showStatus(); }
 
   private Button button(String text, Runnable action) {
     Button b = new Button(this);
@@ -60,6 +70,9 @@ public class MainActivity extends Activity {
     status.setText(Settings.apiKey(this).isEmpty()
         ? "No Claude key. \"Hey Jarvis\" opens your phone's assistant."
         : "Claude key saved. \"Hey Jarvis\" talks to Claude.");
+    status.append(Hands.isOn() ? "\nScreen control is on." : "\nScreen control is off.");
+    status.append(Settings.britishVoice(this)
+        ? "\nVoice: British Jarvis (English)." : "\nVoice: your phone's language.");
   }
 
   private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }

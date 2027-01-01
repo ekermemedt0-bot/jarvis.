@@ -3,12 +3,16 @@ package com.example.jarvis;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.UiAutomation;
 import android.content.Context;
+import android.os.ParcelFileDescriptor;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.beta.messages.BetaMessage;
+import java.io.InputStream;
 import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -54,5 +58,56 @@ public class JarvisTest {
 
   @Test(expected = IllegalArgumentException.class) public void unknownAppFails() throws Exception {
     new Phone(app).run("open_app", Map.of("name", "no such app zzz"));
+  }
+
+  @Test public void screenControlAsksFirstAndKeepsOutOfPasswords() throws Exception {
+    UiAutomation shell = InstrumentationRegistry.getInstrumentation()
+        .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+    run(shell, "settings put secure enabled_accessibility_services com.example.jarvis/.Hands");
+    run(shell, "settings put secure accessibility_enabled 1");
+    for (int i = 0; i < 50 && !Hands.isOn(); i++) Thread.sleep(200);
+    assertTrue("screen control did not start", Hands.isOn());
+
+    Settings.setApiKey(app, "test");
+    Phone phone = new Phone(app);
+    try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+      phone.newRequest();
+      assertEquals("Tapped", phone.run("tap", Map.of("text", "Save key")));
+      // "Remove" is risky: refused twice for one request, allowed after the user speaks again
+      for (int i = 0; i < 2; i++) assertFails("not tapped yet", phone, "tap", "Remove key");
+      assertEquals("test", Settings.apiKey(app));
+      phone.newRequest();
+      assertEquals("Tapped", phone.run("tap", Map.of("text", "Remove key")));
+      for (int i = 0; i < 25 && !Settings.apiKey(app).isEmpty(); i++) Thread.sleep(200);
+      assertEquals("", Settings.apiKey(app));
+      assertFails("passwords", phone, "type_text", "secret");
+      assertFails("not on the screen", phone, "tap", "zzz nothing");
+    }
+    assertEquals("Pressed home", phone.run("press_button", Map.of("button", "home")));
+  }
+
+  @Test public void riskyWords() {
+    assertTrue(Hands.isRisky("Send message"));
+    assertTrue(Hands.isRisky("Deleted items"));
+    assertTrue(Hands.isRisky("Sil"));
+    assertTrue(!Hands.isRisky("Settings"));
+    assertTrue(!Hands.isRisky("Arama"));
+  }
+
+  private static void assertFails(String why, Phone phone, String action, String text) {
+    try {
+      phone.run(action, Map.of("text", text));
+    } catch (Exception e) {
+      assertTrue(String.valueOf(e.getMessage()), String.valueOf(e.getMessage()).contains(why));
+      return;
+    }
+    throw new AssertionError(action + " should have failed: " + why);
+  }
+
+  private static void run(UiAutomation shell, String command) throws Exception {
+    try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(
+        shell.executeShellCommand(command))) {
+      while (in.read() != -1) { }
+    }
   }
 }

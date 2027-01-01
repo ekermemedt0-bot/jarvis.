@@ -28,17 +28,24 @@ import java.util.stream.Collectors;
 /** Sends what the user said to Claude and runs the phone actions Claude asks for. */
 final class Brain {
   /** Runs one phone action. Throws if it could not be done. */
-  interface Actions { String run(String name, Map<?, ?> input) throws Exception; }
+  interface Actions {
+    String run(String name, Map<?, ?> input) throws Exception;
+    /** The user has said something new. */
+    default void newRequest() { }
+  }
 
-  private static final int MAX_ROUNDS = 6;
+  private static final int MAX_ROUNDS = 12;
   private static final long FORGET_AFTER_MS = 5 * 60 * 1000;
   private static final String SYSTEM =
-      "You are Jarvis, a voice assistant on the user's Android phone. Your replies are read "
+      "You are Jarvis, a voice assistant on the user's Android phone, with the calm, courteous "
+      + "manner and light dry wit of a British butler. Your replies are read "
       + "aloud, so answer in one to three short spoken sentences with no markdown, lists, "
       + "links or emoji. Reply in the language the user speaks. The user's words come from "
       + "speech recognition and may contain mistakes; go with the likely meaning. Use the "
       + "tools to control the phone, and only say something was done if the tool succeeded. "
-      + "If no tool can do what was asked, say so briefly.";
+      + "If no tool can do what was asked, say so briefly. You cannot see the screen: to use "
+      + "another app, tap words you expect to be on it. Before you send, buy, delete, call or "
+      + "post anything, ask the user and wait for a clear yes.";
 
   private final AnthropicClient client;
   private final Actions actions;
@@ -59,6 +66,7 @@ final class Brain {
     if (now - lastUsed > FORGET_AFTER_MS) history.clear();
     lastUsed = now;
 
+    actions.newRequest();
     int before = history.size();
     String problem;
     try {
@@ -153,6 +161,22 @@ final class Brain {
                 "seconds", Map.of("type", "integer", "description", "Length, 1 to 86400"),
                 "label", Map.of("type", "string", "description", "Optional short name")),
             List.of("seconds")))
+        .addTool(tool("media", "Control the music or video that is playing.",
+            Map.of("action", Map.of("type", "string",
+                "enum", List.of("play_pause", "next", "previous"))), List.of("action")))
+        .addTool(tool("press_button", "Press one of the phone's own buttons.",
+            Map.of("button", Map.of("type", "string", "enum", List.of(
+                "home", "back", "recent_apps", "notifications", "lock", "screenshot"))),
+            List.of("button")))
+        .addTool(tool("tap", "Tap something on the screen by the words on it.",
+            Map.of("text", Map.of("type", "string",
+                "description", "The words on the button or item, in the phone's language")),
+            List.of("text")))
+        .addTool(tool("type_text", "Put text in the selected text box, replacing what is there.",
+            Map.of("text", Map.of("type", "string")), List.of("text")))
+        .addTool(tool("scroll", "Scroll the screen.",
+            Map.of("direction", Map.of("type", "string", "enum", List.of("up", "down"))),
+            List.of("direction")))
         .build();
   }
 
