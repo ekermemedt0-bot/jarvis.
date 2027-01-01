@@ -18,21 +18,21 @@ class Boy:
         cloth=mat('cloth',(.018,.02,.028),(.008,.009,.014),.75,30,.25); s.cape_m=mat('cape',(.016,.016,.022),(.007,.007,.012),.6,18,.3)
         skin=mat('skin',(.72,.47,.36),(.66,.41,.31),.42,5); pants=mat('pants',(.035,.035,.05),(.02,.02,.03),.8,25,.2); boot=mat('boot',(.05,.028,.018),(.025,.014,.01),.45,12,.3)
         lea=mat('leather',(.12,.055,.025),(.06,.028,.014),.5,14,.3); gold=mat('brass',(.6,.38,.12),rough=.3,metal=1)
-        hair=mat('hair',(.012,.014,.024),rough=.35); wh=mat('hairw',(.6,.66,.75),rough=.35); scarf=mat('scarf',(.2,.012,.016),(.11,.006,.01),.8,22,.3)
+        hood=mat('hoodm',(.030,.030,.038),(.016,.016,.022),.92,26,.45); trim=mat('trim',(.13,.125,.15),(.08,.075,.095),.8,30,.3); hair=mat('hair',(.012,.014,.024),rough=.58); wh=mat('hairw',(.6,.66,.75),rough=.35); scarf=mat('scarf',(.2,.012,.016),(.11,.006,.01),.8,22,.3)
         s.torso=rbox('torso',(.60,.34,.64),cloth,.07,(0,0,.31)); s.belt=rbox('belt',(.63,.37,.075),lea,.02,(0,0,.05)); s.buck=rbox('buckle',(.10,.03,.10),gold,.012,(0,-.195,.05))
         s.strap=rbox('strap',(.07,.03,.76),lea,.01); s.scarf=rbox('scarf',(.47,.42,.13),scarf,.055,(0,-.01,.66)); s.tail=rbox('sctail',(.11,.035,.30),scarf,.015,(0,0,-.15))
         s.head=rbox('head',(.50,.46,.50),skin,.085,(0,0,.27),5)
         # hood: superellipsoid shell with a face opening
-        nu,nv=56,22; v=[]; rx,ry,rz,ex=.325,.325,.335,3.2
+        nu,nv=56,22; v=[]; rx,ry,rz,ex=.365,.365,.365,2.9
         for j in range(nv):
-            a=lerp(math.radians(54),math.pi,j/(nv-1))
+            a=lerp(math.radians(50),math.pi,j/(nv-1))
             for i in range(nu):
                 p=2*math.pi*i/nu; d=V(math.sin(a)*math.cos(p),-math.cos(a),math.sin(a)*math.sin(p))
                 r=(abs(d[0]/rx)**ex+abs(d[1]/ry)**ex+abs(d[2]/rz)**ex)**(-1/ex); q=d*r
-                up=max(0,d[2]); q[1]-=.07*up*(1-j/nv)**2; q[1]+=.13*max(0,d[1])**3*(.6+up); q[2]-=.05*max(0,d[1])**3
-                q*=1+.012*math.sin(p*9+j*.7)*(j/nv)*(1-j/nv)*3; v.append(q+V(0,.01,.275))
+                up=max(0,d[2]); q[1]-=(.10*up+.035)*(1-j/nv)**2; q[2]+=.085*up**2*max(0,1-abs(q[0])/.30)*(1-.35*j/nv); q[1]+=.13*max(0,d[1])**3*(.6+up); q[2]-=.05*max(0,d[1])**3
+                q*=1+.012*math.sin(p*9+j*.7)*(j/nv)*(1-j/nv)*3; v.append(q+V(0,.01,.285))
         f=[(j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i) for j in range(nv-1) for i in range(nu)]
-        s.hood=obj('hood',v,f,s.cape_m); so=s.hood.modifiers.new('s','SOLIDIFY'); so.thickness=.032; so.offset=1
+        rim=[v[i]+V(0,-.012,0) for i in range(nu)]+[v[0]+V(0,-.012,0)]; s.trim=obj('trim',*tube(rim,[.020]*(nu+1),8),trim); s.hood=obj('hood',v,f,hood); so=s.hood.modifiers.new('s','SOLIDIFY'); so.thickness=.04; so.offset=1
         # hair
         random.seed(4); B=Builder()
         for i,x in enumerate(np.linspace(-.205,.205,8)):
@@ -61,7 +61,7 @@ class Boy:
         s.cu,s.cv=46,20; s.cape=obj('cape',[(0,0,0)]*(s.cu*s.cv),[(j*s.cu+i,j*s.cu+i+1,(j+1)*s.cu+i+1,(j+1)*s.cu+i) for j in range(s.cv-1) for i in range(s.cu-1)],s.cape_m)
         s.cape.modifiers.new('s','SOLIDIFY').thickness=.018
         s.rm=emat('runeB',(.08,.45,1),0); s.rune=rune('rune',.084,.0036,s.rm)
-        s.all=[s.torso,s.belt,s.buck,s.strap,s.scarf,s.tail,s.head,s.hood,*s.hair,*s.facial,*s.ua,*s.la,*s.cf,*s.palm,*s.fing[0],*s.fing[1],*s.th,*s.sh,*s.bo,*s.ba,s.cape,s.rune]
+        s.all=[s.torso,s.belt,s.buck,s.strap,s.scarf,s.tail,s.head,s.hood,s.trim,*s.hair,*s.facial,*s.ua,*s.la,*s.cf,*s.palm,*s.fing[0],*s.fing[1],*s.th,*s.sh,*s.bo,*s.ba,s.cape,s.rune]
     def iris_mat(s):
         # vertical anime gradient (dark top, luminous bottom) driven by generated coords
         m=emat('iris',(1,1,1),1); N=m.node_tree.nodes; L=m.node_tree.links; tc=N.new('ShaderNodeTexCoord'); sp=N.new('ShaderNodeSeparateXYZ'); r=N.new('ShaderNodeMapRange')
@@ -102,7 +102,7 @@ class Boy:
         s.belt.matrix_world=s.buck.matrix_world=H0; s.strap.matrix_world=To@T(0,-.178,.33)@R(.75,'Y')
         s.tail.matrix_world=To@T(.13,-.2,.64)@R(-.12+.1*math.sin(t*3),'X')@R(.1*math.sin(t*2.3),'Y')
         H=To@T(0,0,.66)@R(head[1],'Z')@R(head[0],'X')@R(head[2],'Y'); s.H=H
-        for o in(s.head,s.hood,*s.hair): o.matrix_world=H
+        for o in(s.head,s.hood,s.trim,*s.hair): o.matrix_world=H
         s.face(H,t,**face)
         fw=ap(Rt.to_3x3().to_4x4(),(0,-1,0)); tfw=ap(To.to_3x3().to_4x4(),(0,-1,0)); tx=ap(To.to_3x3().to_4x4(),(1,0,0))
         hands=hands or [(-.47,-.05,.62),(.47,-.05,.62)]   # body space (x, y fwd=-, z), [his right = -x]
