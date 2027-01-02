@@ -42,11 +42,11 @@ class Boy:
         B.box(hair,(0,.02,.5),(.47,.42,.09)); s.hair=B.build('hair'); [o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)) for o in s.hair]
         # face
         s.sclera=mat('sclera',(.86,.88,.92),rough=.25); s.sclera.node_tree.nodes[s.sclera['b']].inputs['Emission Color'].default_value=(.8,.87,1,1)
-        s.iris=s.iris_mat(); s.pup=mat('pupil',(.004,.004,.008),rough=.15); s.hl=emat('hl',(1,1,1),1.6); dark=mat('lash',(.01,.008,.012),rough=.5)
+        s.iris=[s.iris_mat(),s.iris_mat()]; s.pup=mat('pupil',(.004,.004,.008),rough=.15); s.hl=emat('hl',(1,1,1),1.6); dark=mat('lash',(.01,.008,.012),rough=.5)
         inn=mat('mouthin',(.09,.008,.012),rough=.5); teeth=mat('teeth',(.8,.78,.74),rough=.3); ton=mat('tongue',(.5,.1,.1),rough=.4); nose=mat('nose',(.42,.22,.16),rough=.6)
         n=40; s.n=n; fan=[tuple(range(n))]; z=[(0,0,0)]*n; s.eyes=[]
         for e in(-1,1):
-            s.eyes.append(dict(s=e,sc=obj('sc',z,fan,s.sclera),ir=obj('ir',z,fan,s.iris),pu=obj('pu',z,fan,s.pup),h1=obj('h1',z,fan,s.hl),h2=obj('h2',z,fan,s.hl),
+            s.eyes.append(dict(s=e,sc=obj('sc',z,fan,s.sclera),ir=obj('ir',z,fan,s.iris[e>0]),pu=obj('pu',z,fan,s.pup),h1=obj('h1',z,fan,s.hl),h2=obj('h2',z,fan,s.hl),
               la=obj('la',[(0,0,0)]*(14*6+2),tube_f(14,6),dark),lo=obj('lo',[(0,0,0)]*(14*6+2),tube_f(14,6),nose),br=obj('br',[(0,0,0)]*(10*6+2),tube_f(10,6),hair)))
         s.mo=obj('mo',z,fan,inn); s.te=obj('te',z,fan,teeth); s.to=obj('to',z,fan,ton); s.li=obj('li',[(0,0,0)]*(n+1)*6+[(0,0,0)]*2,tube_f(n+1,6),nose)
         s.no=obj('no',*tube([(.0,-.229,.235),(.012,-.243,.222),(-.006,-.234,.214)],[.003,.006,.003],6),nose)
@@ -60,15 +60,15 @@ class Boy:
         # cape
         s.cu,s.cv=46,20; s.cape=obj('cape',[(0,0,0)]*(s.cu*s.cv),[(j*s.cu+i,j*s.cu+i+1,(j+1)*s.cu+i+1,(j+1)*s.cu+i) for j in range(s.cv-1) for i in range(s.cu-1)],s.cape_m)
         s.cape.modifiers.new('s','SOLIDIFY').thickness=.018
-        s.rm=emat('runeB',(.08,.45,1),0); s.rune=rune('rune',.084,.0036,s.rm)
-        s.all=[s.torso,s.belt,s.buck,s.strap,s.scarf,s.tail,s.head,s.hood,s.trim,*s.hair,*s.facial,*s.ua,*s.la,*s.cf,*s.palm,*s.fing[0],*s.fing[1],*s.th,*s.sh,*s.bo,*s.ba,s.cape,s.rune]
+        s.rm=emat('runeB',(.08,.45,1),0); s.rune=rune('rune',.084,.0036,s.rm); s.rm2=emat('runeR',(1,.05,.02),0); s.rune2=rune('rune2',.084,.0036,s.rm2)
+        s.all=[s.torso,s.belt,s.buck,s.strap,s.scarf,s.tail,s.head,s.hood,s.trim,*s.hair,*s.facial,*s.ua,*s.la,*s.cf,*s.palm,*s.fing[0],*s.fing[1],*s.th,*s.sh,*s.bo,*s.ba,s.cape,s.rune,s.rune2]
     def iris_mat(s):
         # vertical anime gradient (dark top, luminous bottom) driven by generated coords
         m=emat('iris',(1,1,1),1); N=m.node_tree.nodes; L=m.node_tree.links; tc=N.new('ShaderNodeTexCoord'); sp=N.new('ShaderNodeSeparateXYZ'); r=N.new('ShaderNodeMapRange')
         r.inputs[1].default_value=.15; r.inputs[2].default_value=.95; r.inputs[3].default_value=1.9; r.inputs[4].default_value=.22
         st=N.new('ShaderNodeMath'); st.operation='MULTIPLY'; st.name='S'; L.new(tc.outputs['Generated'],sp.inputs[0]); L.new(sp.outputs[2],r.inputs[0]); L.new(r.outputs[0],st.inputs[0]); L.new(st.outputs[0],N['E'].inputs[1])
         return m
-    def face(s,H,t,open=1.,iris=1.,look=(0,0),brow=0.,bh=0.,mouth=0.,mw=.5,smile=-.3,blue=0.,glow=0.):
+    def face(s,H,t,open=1.,iris=1.,look=(0,0),brow=0.,bh=0.,mouth=0.,mw=.5,smile=-.3,blue=0.,glow=0.,red=(0,0)):
         y=-.2315; n=s.n; th=np.arange(n)*2*np.pi/n; W=lambda P:[H@Vector(p) for p in P]
         for e in s.eyes:
             sg=e['s']; cx=.112*sg; cz=.285; ew=.062; eh=.078*open
@@ -92,10 +92,10 @@ class Boy:
         upd(s.mo,W([(a,y-.002,mz+b) for a,b in zip(X,Z)])); P=[(a*1.03,y-.004,mz+b) for a,b in zip(X,Z)]; P.append(P[0]); upd(s.li,W(tube_v(P,np.full(n+1,.0022+.0012*min(1,mouth*3)),6,ref=(0,1,0))))
         upd(s.te,W([(a*.86,y-.003,mz+max(b*.9,h*.35-.016*min(1,mouth*3)) if mouth>.1 else mz) for a,b in zip(X,Z)]))
         upd(s.to,W([(a*.6,y-.003,mz-h+min(.028,h*.45)*(1+b_)*.5+.003 if mouth>.1 else mz) for a,b_ in zip(X,sn)]))
-        col=lerp((.20,.10,.045),(.01,.32,1.),blue); setE(s.iris,1,col); s.iris.node_tree.nodes['S'].inputs[1].default_value=.55+1.5*glow+.35*blue; setE(s.hl,1.2+1.5*glow)
+        col=lerp((.20,.10,.045),(.01,.32,1.),blue); [(setE(m,1,lerp(col,(1,.02,.008),q)),setattr(m.node_tree.nodes['S'].inputs[1],'default_value',.55+1.5*glow+.35*blue+.9*q)) for m,q in zip(s.iris,red)]; setE(s.hl,1.2+1.5*glow)
         b=s.sclera.node_tree.nodes[s.sclera['b']]; b.inputs['Emission Strength'].default_value=.10+.18*glow
-        nd=s.pup.node_tree.nodes[s.pup['b']]; nd.inputs['Emission Color'].default_value=(.2,.7,1,1); nd.inputs['Emission Strength'].default_value=.35*glow
-    def pose(s,t,pos=(0,0,0),yaw=0,hip=.80,lean=0,twist=0,roll=0,head=(0,0,0),hands=None,feet=None,palm=None,curl=(.35,.35),wind=1.,rune=0.,breath=1.,capefloor=0.,armk=1.,**face):
+        nd=s.pup.node_tree.nodes[s.pup['b']]; nd.inputs['Emission Color'].default_value=(*lerp((.2,.7,1),(.30,.0,.0),min(red)),1); nd.inputs['Emission Strength'].default_value=.35*glow
+    def pose(s,t,pos=(0,0,0),yaw=0,hip=.80,lean=0,twist=0,roll=0,head=(0,0,0),hands=None,feet=None,palm=None,curl=(.35,.35),wind=1.,rune=0.,rune2=0.,breath=1.,capefloor=0.,armk=1.,**face):
         Rt=T(*pos)@R(yaw,'Z'); br=math.sin(t*2.1*breath)*.006*breath
         H0=Rt@T(0,0,hip)@R(roll,'Y')@R(lean,'X')@R(twist,'Z'); To=H0@T(0,0,br)
         for o in(s.torso,s.scarf): o.matrix_world=To
@@ -117,6 +117,7 @@ class Boy:
             s.fing[i][4].matrix_world=Mh@T(-sg*.078,0,-.045)@R(sg*(.75-.4*curl[i]),'Y')@R(-curl[i]*.6,'X')
         s.rune.matrix_world=s.handM[0]@T(0,.0455,-.072)@R(math.pi,'X')  # back of right hand (+Y side)
         setE(s.rm,rune*9); s.rune.hide_render=rune<.01 or s.torso.hide_render
+        s.rune2.matrix_world=s.handM[1]@T(0,.0455,-.072)@R(math.pi,'X'); setE(s.rm2,rune2*9); s.rune2.hide_render=rune2<.01 or s.torso.hide_render
         feet=feet or [(-.15,0,0),(.15,0,0)]
         for i,sg in enumerate((-1,1)):
             h=ap(H0,(sg*.15,0,0)); ft=ap(Rt,feet[i][:3])+V(0,0,.4*0); k,a=ik(h,ft,.40,.40,fw+V(0,0,.15)+tfw*.2)
