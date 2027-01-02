@@ -28,7 +28,7 @@ def frame(fn,t):
     yy,xx=np.mgrid[0:h,0:w].astype(np.float32); X=(xx+.5-w/2)/h/fl; Y=(h/2-yy-.5)/h/fl; D=(X[...,None]*Rm[:,0]+Y[...,None]*Rm[:,1]-Rm[:,2]).astype(np.float32); ln=np.linalg.norm(D,axis=2); sky=z>250
     zc=np.minimum(z,160); L=zc*ln; moonw=np.clip((D@MD)/ln,0,1).astype(np.float32); tw,sp=clock(t); frz=ss(27.5,27.6,t)*(1-ss(37.05,37.4,t)); fb=FA<=t<FZ
     # --- height fog with drifting noise
-    town=False; army=3.7<=t<8 or 10.42<=t<14.4 or 37.1<=t<46; base=.017 if 3.7<=t<5.52 or 37.1<=t<39.32 else .026 if army else .030 if t>=54.9 else .026 if fb else .075; hh=2.4 if army else .9 if fb else .85; dz=D[...,2]*zc; z0=max(C[2],0.); e0=math.exp(-z0/hh); q=np.clip(dz/hh,-20,20); q=np.where(abs(q)<1e-3,1e-3,q); tau=base*L*e0*(1-np.exp(-q))/q
+    town=False; army=3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<46; base=.017 if 3.7<=t<5.52 or 37.1<=t<39.32 else .026 if army else .030 if t>=54.9 else .026 if fb else .075; hh=2.4 if army else .9 if fb else .85; dz=D[...,2]*zc; z0=max(C[2],0.); e0=math.exp(-z0/hh); q=np.clip(dz/hh,-20,20); q=np.where(abs(q)<1e-3,1e-3,q); tau=base*L*e0*(1-np.exp(-q))/q
     mid=np.minimum(zc,7.)*.6; Px=C[0]+D[...,0]*mid; Py=C[1]+D[...,1]*mid; s=9 if town else 46
     n1=cv2.remap(NO,((Px*s+tw*14)%512).astype(np.float32),((Py*s+tw*6)%512).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP); n2=cv2.remap(NO,((Px*s*.37-tw*5)%512).astype(np.float32),((Py*s*.37+40)%512).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
     boost=1+.8*(1-fb); tau=tau*(.35+1.5*n1*n2*2.2)*boost+(.0030 if town else .0042)*L*(.6+.8*n2)
@@ -39,14 +39,14 @@ def frame(fn,t):
     rg_=.8 if t<14.4 else .5 if 37.1<=t<41 else 1. if t>=54.9 else 0
     if rg_ and not fb: fc=fc+np.array([.085,.009,.005])*rg_*(2.6 if 3.7<=t<5.52 or 37.1<=t<39.32 else 1.5 if army else 1.25)*np.exp(-np.maximum(0,C[2]+dz)/(9. if army or t>=54.9 else 1.))[...,None]
     im=im*(1-a[...,None])+fc.astype(np.float32)*a[...,None]
-    cb=(.80,1.0,1.18) if 8<=t<10.42 or 39.32<=t<41 else (.84,1.,1.16) if GH[0]<=t<GH[1] else (.86,1.,1.12) if 46<=t<54.92 else (1.13,.89,.72) if fb else None
+    cb=(.80,1.0,1.18) if 8<=t<10.42 or 13.05<=t<14.4 or 39.32<=t<41 else (.95,1.,1.07) if 31.32<=t<33.12 else (.86,1.,1.14) if GH[0]<=t<GH[1] else (.86,1.,1.12) if 46<=t<54.92 else (1.13,.89,.72) if fb else None
     if cb: im=im*np.array(cb,np.float32)
     if SLAM<=t<46:   # the blue wave, measured in the real space of the scene
         W_=C+D*zc[...,None]; rr=np.hypot(W_[...,0]-.05,W_[...,1]+.48); fr_=(t-SLAM)*24; k=math.exp(-(t-SLAM)*.55); wd=.5+.045*fr_; rg=np.exp(-((rr-fr_)/wd)**2)*np.exp(-np.maximum(0,W_[...,2])/(2.5+.12*fr_))*1.9+.20*np.exp(-np.maximum(0,fr_-rr)/(3+fr_*.3))*(rr<fr_)*np.exp(-np.maximum(0,W_[...,2])/3)
         rg=np.where(sky,0,rg)*k; im=im+(rg[...,None]*np.array([.30,1.05,2.6])).astype(np.float32)
     # --- depth of field on close shots
     foc=None
-    for a_,b_,f_,r_ in((.5,1.3,.9,2.5),(5.52,8,3.6,3.5),(8,10.42,1.0,6),(10.42,14.4,4.4,3),(14.4,16.02,1.2,3),(16.02,18,1.0,6),(20.7,22.92,.9,6),(24.9,27.6,2.3,1.6),(27.6,29.62,1.9,3.5),(29.62,33.12,1.0,6),(33.12,37.1,1.6,3.5),(39.32,40.5,1.0,6),(48.72,51.72,.75,8),(51.72,54.92,1.0,6),(54.92,58.3,3.2,.9)):
+    for a_,b_,f_,r_ in((.5,1.3,.9,2.5),(5.52,8,3.6,3.5),(8,10.42,1.0,6),(10.42,13.05,4.4,3),(13.05,14.4,1.0,6),(14.4,16.02,1.2,3),(16.02,18,1.0,6),(20.7,22.92,.9,6),(24.9,27.6,2.3,1.6),(27.6,29.62,1.9,3.5),(29.62,33.12,1.0,6),(33.12,37.1,1.6,3.5),(39.32,40.5,1.0,6),(48.72,51.72,.75,8),(51.72,54.92,1.0,6),(54.92,58.3,3.2,.9)):
         if a_<=t<b_: foc=(f_,r_)
     if foc:
         co=np.clip((zc-foc[0]*1.75)/(foc[0]*5),0,1); rad=foc[1]*h/960; b=cv2.GaussianBlur(np.minimum(im,6),(0,0),rad); m=cv2.GaussianBlur((co>0.02).astype(np.float32)*np.maximum(co,.4),(0,0),1.1)[...,None]
@@ -75,7 +75,7 @@ def frame(fn,t):
     def spark(P,c,sz,mx=9):
         x,y,zz=pr(P); ok=(zz>.3)&(x>=2)&(x<W-2)&(y>=2)&(y<H-2); ix=x.astype(int).clip(0,W-1); iy=y.astype(int).clip(0,H-1); ok&=zz<Z[iy,ix]
         for i in np.nonzero(ok)[0]: cv2.circle(fx,(int(x[i]*8),int(y[i]*8)),int(8*min(mx,max(.8,sz[i]*fl*H/zz[i]))),tuple(float(v) for v in c[i]),-1,cv2.LINE_AA,3)
-    e=.55*(1.6<t<8)+.5*(10.42<=t<14.4)+.8*(37.1<=t<39.32)+.9*(t>=54.92)
+    e=.55*(1.6<t<8)+.5*(10.42<=t<13.05)+.8*(37.1<=t<39.32)+.9*(t>=54.92)
     if e>0 and not town:
         n=int(900*e); E=EM[:n]; life=(tw*(.10+.12*E[:,3])+E[:,2])%1; P=np.stack([(E[:,0]-.5)*11+np.sin(tw*1.3+E[:,4]*20)*.5,-3+E[:,1]*15,life*7],1); k=np.sin(np.pi*life)*(.5+.5*np.sin(tw*9+E[:,5]*40)); spark(P,np.array([[5.,.75,.12]])*k[:,None]*.8,.008+.010*E[:,4])
     bb=.55*ss(27.6,28.2,t)*(1-ss(36.7,37.1,t)) if t<40 else 0
@@ -90,10 +90,10 @@ def frame(fn,t):
     im+=fx
     if 'tear' in d and t>31.75:   # tears: a bright bead and the wet line it leaves
         for j,q_ in enumerate(d['tear']):
-            g_=float(ss(31.75+.35*j,33.0+.5*j,t))*(.165 if j else .18)
+            g_=float(ss(31.75+.35*j,33.0+.5*j,t))*(.120 if j else .145)
             if g_<.004: continue
-            q_=np.array(q_); td=np.array(d['tdir']); up_=-td; a0=q_+td*.066+np.array([.030*(1 if j else -1)*0,0,0]); ps=[a0+td*g_*k_/9+np.array([math.sin(k_*.9)*.0025,0,0]) for k_ in range(10)]; x_,y_,z_=pr(np.array(ps)); pt=np.stack([x_,y_],1); S=fl*H/z_[0]; lay=np.zeros((H,W),np.float32); cv2.polylines(lay,[(pt*8).astype(np.int32)],False,1.,max(1,int(.0075*S)),cv2.LINE_AA,3); lay=cv2.GaussianBlur(lay,(0,0),.0015*S+.3); im+=lay[...,None]*np.array([.10,.17,.24],np.float32)
-            bx,by=pt[-1]; lay=np.zeros((H,W),np.float32); cv2.ellipse(lay,(int(bx),int(by)),(int(.0085*S),int(.0125*S)),0,0,360,1.,-1,cv2.LINE_AA); im=im*(1-.25*lay[...,None])+lay[...,None]*np.array([.16,.26,.36],np.float32); cv2.circle(im,(int(bx-.002*S),int(by-.004*S)),max(1,int(.0030*S)),(1.6,1.8,2.),-1,cv2.LINE_AA)
+            q_=np.array(q_); td=np.array(d['tdir']); up_=-td; a0=q_+td*.066+np.array([.030*(1 if j else -1)*0,0,0]); ps=[a0+td*g_*k_/9+np.array([math.sin(k_*.9)*.0025,0,0]) for k_ in range(10)]; x_,y_,z_=pr(np.array(ps)); pt=np.stack([x_,y_],1); S=fl*H/z_[0]; lay=np.zeros((H,W),np.float32); cv2.polylines(lay,[(pt*8).astype(np.int32)],False,1.,max(1,int(.0050*S)),cv2.LINE_AA,3); lay=cv2.GaussianBlur(lay,(0,0),.0015*S+.3); im+=lay[...,None]*np.array([.07,.115,.155],np.float32)
+            bx,by=pt[-1]; lay=np.zeros((H,W),np.float32); cv2.ellipse(lay,(int(bx),int(by)),(int(.0062*S),int(.0095*S)),0,0,360,1.,-1,cv2.LINE_AA); im=im*(1-.25*lay[...,None])+lay[...,None]*np.array([.09,.15,.21],np.float32); cv2.circle(im,(int(bx-.002*S),int(by-.004*S)),max(1,int(.0030*S)),(1.6,1.8,2.),-1,cv2.LINE_AA)
     # --- shockwave + energy arcs from the symbol
     hx,hy,hz=pr(np.array([d['hand2'] if 'hand2' in d else d.get('slam') if t>=SLAM and 'slam' in d else d['hand']])); hx,hy,hz=hx[0],hy[0],hz[0]; rd_='hand2' in d
     if SLAM<=t<41.9 and hz>0:
@@ -133,7 +133,7 @@ def frame(fn,t):
         s_=1+.007*imp; im[...,0]=cv2.warpAffine(im[...,0],np.array([[s_,0,(1-s_)*W/2],[0,s_,(1-s_)*H/2]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
     # --- grade
     ex=1.75*(1+.10*bl); x=im*ex
-    if 3.7<=t<8 or 10.42<=t<14.4 or 37.1<=t<39.32: x*=1.22
+    if 3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<39.32: x*=1.22
     if fb: x*=.92
     if 46<=t<48.72: x*=1.25
     x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); x=np.clip(x,0,1); lu=(x@np.array([.3,.59,.11],np.float32))[...,None]; x=lu+(x-lu)*1.12

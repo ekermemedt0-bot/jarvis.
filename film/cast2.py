@@ -98,7 +98,7 @@ class Giant:
     def __init__(s,king,mon):
         m=mat('void',(.010,.007,.010),(.004,.003,.005),.55,1.1,.5); N=m.node_tree.nodes; L=m.node_tree.links; b=N[m['b']]; lw=N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.22; p=N.new('ShaderNodeMath'); p.operation='POWER'; p.inputs[1].default_value=2.5; mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=1.1; L.new(lw.outputs['Facing'],p.inputs[0]); L.new(p.outputs[0],mu.inputs[0]); L.new(mu.outputs[0],b.inputs['Emission Strength']); b.inputs['Emission Color'].default_value=(1,.05,.02,1)
         s.e=emat('gianteye',(1,.03,.01),0); s.c=emat('giantcrown',(1,.10,.02),.0); eyes_=[x[k] for x in king.eyes for k in('sc',)]; drop=[x for x in king.facial if x not in eyes_]
-        king.pose(2.,pos=(0,0,0),lean=.10,head=(.10,0,0),hands=[(-.82,-.35,.66),(.82,-.35,.66)],curl=(.25,.25),open=.62,iris=1,brow=-.9,mouth=0,wind=1.3); s.body=inst(bake([o for o in king.all if o not in drop],'giant',lambda o:s.e if o in eyes_ else m),'giant')
+        king.pose(2.,pos=(0,0,0),lean=.10,head=(.10,0,0),hands=[(-.82,-.35,.66),(.82,-.35,.66)],curl=(.25,.25),open=.30,iris=1,brow=-.9,mouth=0,wind=1.3); s.body=inst(bake([o for o in king.all if o not in drop],'giant',lambda o:s.e if o in eyes_ else m),'giant')
         mon.pose(2.,pos=(0,0,0),lean=.0,fold=.0,flap=.12,hands=[(-2,0,0),(2,0,0)],feet=[(-1,0,-3),(1,0,-3)]); s.wing=inst(bake([*mon.wm,*[x for h in mon.wb for x in h]],'gwing',lambda o:m),'gwing'); s.all=[s.body,s.wing]
     def pose(s,t,y,z,k,eye,flap=0): s.body.matrix_world=T(0,y,z)@Matrix.Scale(k,4); s.wing.matrix_world=T(0,y+1.1*k*.3,z+.62*k-1.2*k*.3)@R(flap,'X')@Matrix.Scale(k*.34,4); setE(s.e,eye*15)
 def coin(i):
