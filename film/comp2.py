@@ -28,7 +28,7 @@ def frame(fn,t):
     yy,xx=np.mgrid[0:h,0:w].astype(np.float32); X=(xx+.5-w/2)/h/fl; Y=(h/2-yy-.5)/h/fl; D=(X[...,None]*Rm[:,0]+Y[...,None]*Rm[:,1]-Rm[:,2]).astype(np.float32); ln=np.linalg.norm(D,axis=2); sky=z>250
     zc=np.minimum(z,160); L=zc*ln; moonw=np.clip((D@MD)/ln,0,1).astype(np.float32); tw,sp=clock(t); frz=ss(27.5,27.6,t)*(1-ss(37.05,37.4,t)); fb=FA<=t<FZ
     # --- height fog with drifting noise
-    town=False; army=3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<46; base=.011 if 10.42<=t<13.05 else .017 if 3.7<=t<5.52 or 37.1<=t<39.32 else .026 if army else .030 if t>=54.9 else .026 if fb else .075; hh=2.4 if army else .9 if fb else .85; dz=D[...,2]*zc; z0=max(C[2],0.); e0=math.exp(-z0/hh); q=np.clip(dz/hh,-20,20); q=np.where(abs(q)<1e-3,1e-3,q); tau=base*L*e0*(1-np.exp(-q))/q
+    town=False; army=3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<46; base=.011 if 10.42<=t<13.05 or 37.1<=t<39.32 else .017 if 3.7<=t<5.52 else .026 if army else .030 if t>=54.9 else .026 if fb else .075; hh=2.4 if army else .9 if fb else .85; dz=D[...,2]*zc; z0=max(C[2],0.); e0=math.exp(-z0/hh); q=np.clip(dz/hh,-20,20); q=np.where(abs(q)<1e-3,1e-3,q); tau=base*L*e0*(1-np.exp(-q))/q
     mid=np.minimum(zc,7.)*.6; Px=C[0]+D[...,0]*mid; Py=C[1]+D[...,1]*mid; s=9 if town else 46
     n1=cv2.remap(NO,((Px*s+tw*14)%512).astype(np.float32),((Py*s+tw*6)%512).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP); n2=cv2.remap(NO,((Px*s*.37-tw*5)%512).astype(np.float32),((Py*s*.37+40)%512).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
     boost=1+.8*(1-fb); tau=tau*(.35+1.5*n1*n2*2.2)*boost+(.0030 if town else .0042)*L*(.6+.8*n2)
@@ -143,7 +143,7 @@ def frame(fn,t):
     for c in(10.42,46.0,48.72):
         if abs(t-c)<.13: fd=min(fd,.25+.75*abs(t-c)/.13)   # quick dips
     x=np.clip(x*fd,0,1)
-    for c,a_,z_,cl in((3.70,.0,.16,(.8,.9,1.)),(18.0,.55,.45,(1.,.80,.42)),(27.6,.28,.55,(.62,.86,1.)),(41.0,.0,.30,(.75,.92,1.)),(57.3,.0,.10,(1.,.25,.15))):   # flashes into and out of light
+    for c,a_,z_,cl in((3.70,.0,.16,(.8,.9,1.)),(18.0,.55,.45,(1.,.80,.42)),(27.6,.28,.55,(.62,.86,1.)),(41.0,.0,.30,(.75,.92,1.)),(57.3,.0,.10,(.55,.08,.04))):   # flashes into and out of light
         k=float(ss(c-a_,c,t)) if c-a_<=t<c else max(0,1-(t-c)/z_)**1.6 if c<=t<c+z_ else 0
         if k>0: x=x+(1-x)*np.array(cl)*k*.95
     x=np.clip(x,0,1)**(1/2.2)*.985+.004+np.random.default_rng(int(t*24)).standard_normal((H//2,W//2)).astype(np.float32).repeat(2,0).repeat(2,1)[...,None]*.010
