@@ -39,7 +39,7 @@ def frame(fn,t):
     rg_=.8 if t<14.4 else .5 if 37.1<=t<41 else 1. if t>=54.9 else 0
     if rg_ and not fb: fc=fc+np.array([.085,.009,.005])*rg_*(2.6 if 3.7<=t<5.52 or 37.1<=t<39.32 else 1.5 if army else 1.25)*np.exp(-np.maximum(0,C[2]+dz)/(9. if army or t>=54.9 else 1.))[...,None]
     im=im*(1-a[...,None])+fc.astype(np.float32)*a[...,None]
-    cb=(.80,1.0,1.18) if 8<=t<10.42 or 13.05<=t<14.4 or 39.32<=t<41 else (.95,1.,1.07) if 31.32<=t<33.12 else (.86,1.,1.14) if GH[0]<=t<GH[1] else (.86,1.,1.12) if 46<=t<54.92 else (1.13,.89,.72) if fb else None
+    cb=(.80,1.0,1.18) if 8<=t<10.42 or 13.05<=t<14.4 or 39.32<=t<41 else (.95,1.,1.07) if 31.32<=t<33.12 else (.86,1.,1.14) if GH[0]<=t<GH[1] else (.86,1.,1.12) if 46<=t<54.92 else (1.03,.90,.98) if 20.7<=t<22.92 else (1.13,.89,.72) if fb else None
     if cb: im=im*np.array(cb,np.float32)
     if SLAM<=t<46:   # the blue wave, measured in the real space of the scene
         W_=C+D*zc[...,None]; rr=np.hypot(W_[...,0]-.05,W_[...,1]+.48); fr_=(t-SLAM)*24; k=math.exp(-(t-SLAM)*.55); wd=.5+.045*fr_; rg=np.exp(-((rr-fr_)/wd)**2)*np.exp(-np.maximum(0,W_[...,2])/(2.5+.12*fr_))*1.9+.20*np.exp(-np.maximum(0,fr_-rr)/(3+fr_*.3))*(rr<fr_)*np.exp(-np.maximum(0,W_[...,2])/3)
