@@ -28,7 +28,7 @@ def frame(fn,t):
     yy,xx=np.mgrid[0:h,0:w].astype(np.float32); X=(xx+.5-w/2)/h/fl; Y=(h/2-yy-.5)/h/fl; D=(X[...,None]*Rm[:,0]+Y[...,None]*Rm[:,1]-Rm[:,2]).astype(np.float32); ln=np.linalg.norm(D,axis=2); sky=z>250
     zc=np.minimum(z,160); L=zc*ln; moonw=np.clip((D@MD)/ln,0,1).astype(np.float32); tw,sp=clock(t); frz=ss(27.5,27.6,t)*(1-ss(37.05,37.4,t)); fb=FA<=t<FZ
     # --- height fog with drifting noise
-    town=False; army=3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<46; base=.017 if 3.7<=t<5.52 or 37.1<=t<39.32 else .026 if army else .030 if t>=54.9 else .026 if fb else .075; hh=2.4 if army else .9 if fb else .85; dz=D[...,2]*zc; z0=max(C[2],0.); e0=math.exp(-z0/hh); q=np.clip(dz/hh,-20,20); q=np.where(abs(q)<1e-3,1e-3,q); tau=base*L*e0*(1-np.exp(-q))/q
+    town=False; army=3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<46; base=.011 if 10.42<=t<13.05 else .017 if 3.7<=t<5.52 or 37.1<=t<39.32 else .026 if army else .030 if t>=54.9 else .026 if fb else .075; hh=2.4 if army else .9 if fb else .85; dz=D[...,2]*zc; z0=max(C[2],0.); e0=math.exp(-z0/hh); q=np.clip(dz/hh,-20,20); q=np.where(abs(q)<1e-3,1e-3,q); tau=base*L*e0*(1-np.exp(-q))/q
     mid=np.minimum(zc,7.)*.6; Px=C[0]+D[...,0]*mid; Py=C[1]+D[...,1]*mid; s=9 if town else 46
     n1=cv2.remap(NO,((Px*s+tw*14)%512).astype(np.float32),((Py*s+tw*6)%512).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP); n2=cv2.remap(NO,((Px*s*.37-tw*5)%512).astype(np.float32),((Py*s*.37+40)%512).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
     boost=1+.8*(1-fb); tau=tau*(.35+1.5*n1*n2*2.2)*boost+(.0030 if town else .0042)*L*(.6+.8*n2)
@@ -133,7 +133,7 @@ def frame(fn,t):
         s_=1+.007*imp; im[...,0]=cv2.warpAffine(im[...,0],np.array([[s_,0,(1-s_)*W/2],[0,s_,(1-s_)*H/2]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
     # --- grade
     ex=1.75*(1+.10*bl); x=im*ex
-    if 3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<39.32: x*=1.22
+    if 3.7<=t<8 or 10.42<=t<13.05 or 37.1<=t<39.32: x*=1.45 if t<5.52 else 1.25
     if fb: x*=.92
     if 46<=t<48.72: x*=1.25
     x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14); x=np.clip(x,0,1); lu=(x@np.array([.3,.59,.11],np.float32))[...,None]; x=lu+(x-lu)*1.12
